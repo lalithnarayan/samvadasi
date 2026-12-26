@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 export const DEFAULT_FRAME_COUNT = 121
+const STORY_FRAME_BASE = (process.env.NEXT_PUBLIC_STORY_CDN_URL || '').replace(/\/$/, '')
 
 // Module-level decoded image cache so remounting or scrolling back never reloads or flashes blank
 const FRAME_CACHE = new Map<string, (HTMLImageElement | null)[]>()
@@ -108,7 +109,7 @@ export function StoryFrameCanvas({
       INFLIGHT.add(frameKey)
       const img = new Image()
       img.decoding = 'async'
-      img.src = `/story/frames/${name}/${tier}/${pad3(i + 1, frameCount)}.webp`
+      img.src = `${STORY_FRAME_BASE}/story/frames/${name}/${tier}/${pad3(i + 1, frameCount)}.webp`
       img.onload = () => {
         INFLIGHT.delete(frameKey)
         if (cancelled) return
@@ -163,7 +164,7 @@ export function StoryFrameCanvas({
       INFLIGHT.add(frameKey)
       const img = new Image()
       img.decoding = 'async'
-      img.src = `/story/frames/${name}/${tier}/${pad3(i + 1, frameCount)}.webp`
+      img.src = `${STORY_FRAME_BASE}/story/frames/${name}/${tier}/${pad3(i + 1, frameCount)}.webp`
       img.onload = () => {
         INFLIGHT.delete(frameKey)
         const commit = () => {
