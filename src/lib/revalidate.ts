@@ -15,7 +15,7 @@ export const ROUTES: Record<string, string[]> = {
   situations: ['/phrases'],
   examples: ['/verb/[slug]'],
   'practice-decks': ['/practice'],
-  audio: [], // recordings are read through /audio-index, which refreshes every 5 minutes
+  audio: [], // recordings are read through /audio-index, refreshed below
 }
 
 /**
@@ -34,7 +34,9 @@ type HookArgs = { doc: unknown; req?: { context?: Record<string, unknown> }; col
 export const revalidateSite = async ({ doc, req, collection }: HookArgs) => {
   if (req?.context?.skipRevalidate) return doc
   try {
-    const { revalidatePath } = await import('next/cache')
+    const { revalidatePath, revalidateTag } = await import('next/cache')
+    if (collection?.slug === 'dhatus') revalidateTag('dhatus', { expire: 0 }) // the lists behind /verbs (src/lib/data.ts)
+    if (collection?.slug === 'audio') revalidatePath('/audio-index')
     for (const [path, type] of pathsFor(collection?.slug || '')) revalidatePath(path, type)
   } catch (e) {
     console.error('[revalidate]', (e as Error).message)

@@ -105,6 +105,16 @@ export const PAGES = {
     title: ['Support Samvadasi', 'సంవదసికి సహాయం', 'ಸಂವದಸಿಗೆ ಬೆಂಬಲ', 'சம்வதஸிக்கு ஆதரவு'],
     desc: ['Samvadasi is free, open source and ad-free. Chip in for the domain and hosting, or help in other ways.', 'సంవదసి ఉచితం, ఓపెన్ సోర్స్, ప్రకటనలు లేవు. డొమైన్, హోస్టింగ్ కోసం సహాయం చేయండి.', 'ಸಂವದಸಿ ಉಚಿತ, ಓಪನ್ ಸೋರ್ಸ್, ಜಾಹೀರಾತುಗಳಿಲ್ಲ. ಡೊಮೈನ್, ಹೋಸ್ಟಿಂಗ್‌ಗಾಗಿ ಸಹಾಯ ಮಾಡಿ.', 'சம்வதஸி இலவசம், திறந்த மூலம், விளம்பரம் இல்லை. டொமைன், ஹோஸ்டிங்கிற்கு உதவுங்கள்.'],
   },
+  learn: {
+    path: '/learn',
+    title: ['All 119 Sanskrit concepts — interactive grammar map', 'మొత్తం 119 సంస్కృత పాఠాలు — వ్యాకరణ పటం', 'ಎಲ್ಲಾ 119 ಸಂಸ್ಕೃತ ಪರಿಕಲ್ಪನೆಗಳು — ವ್ಯಾಕರಣ ನಕ್ಷೆ', 'அனைத்து 119 சமஸ்கிருதக் கருத்துகள் — இலக்கண வரைபடம்'],
+    desc: ['All 119 Sanskrit sounds, sandhi rules, noun cases, verbs, participles, compounds and sentence patterns in order, with interactive lessons and audio.', 'ధ్వనులు, సంధులు, విభక్తులు, ధాతువులు, కృదంతాలు, సమాసాలు, వాక్య నిర్మాణం — వరుసగా 119 సంస్కృత అంశాలు, పాఠాలతో.', 'ಧ್ವನಿಗಳು, ಸಂಧಿಗಳು, ವಿಭಕ್ತಿಗಳು, ಧಾತುಗಳು, ಕೃದಂತಗಳು, ಸಮಾಸಗಳು, ವಾಕ್ಯ ರಚನೆ — ಕ್ರಮವಾಗಿ 119 ಸಂಸ್ಕೃತ ವಿಷಯಗಳು.', 'ஒலிகள், சந்தி, வேற்றுமை, வினை, பெயரெச்சம், தொகை, வாக்கிய அமைப்பு — வரிசையாக 119 சமஸ்கிருதக் கருத்துகள்.'],
+  },
+  quick: {
+    path: '/quick',
+    title: ['Quick view — conversational Sanskrit overview', 'సంక్షిప్త వీక్షణ — సంభాషణ సంస్కృతం', 'ಸಂಕ್ಷಿಪ್ತ ನೋಟ — ಸಂಭಾಷಣಾ ಸಂಸ್ಕೃತ', 'சுருக்கமான பார்வை — பேச்சு சமஸ்கிருதம்'],
+    desc: ['A lightweight overview of conversational Sanskrit: everyday verbs, who and when, and quick links to every tool.', 'రోజువారీ ధాతువులు, ఎవరు-ఎప్పుడు, అన్ని సాధనాలకు శీఘ్ర లింకులు.', 'ದಿನನಿತ್ಯದ ಧಾತುಗಳು, ಯಾರು-ಯಾವಾಗ, ಎಲ್ಲಾ ಸಾಧನಗಳಿಗೆ ತ್ವರಿತ ಕೊಂಡಿಗಳು.', 'அன்றாட வினைகள், யார்-எப்போது, அனைத்துக் கருவிகளுக்கும் விரைவு இணைப்புகள்.'],
+  },
 } satisfies Record<string, { path: string; title: Four; desc: Four }>
 export type PageKey = keyof typeof PAGES
 

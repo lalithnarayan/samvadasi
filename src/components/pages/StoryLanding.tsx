@@ -517,6 +517,20 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
             </button>
 
             <Link
+              href={`${base}/learn${query}`}
+              className="hidden min-h-8 items-center rounded-[4px] border border-white/25 bg-black/45 px-2.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#FFFAEA] uppercase no-underline transition-colors hover:border-white sm:inline-flex"
+            >
+              All 119
+            </Link>
+
+            <Link
+              href={`${base}/quick${query}`}
+              className="hidden min-h-8 items-center rounded-[4px] border border-white/20 bg-black/35 px-2.5 font-mono text-[11px] font-medium tracking-[0.06em] text-white/80 uppercase no-underline transition-colors hover:border-white hover:text-white md:inline-flex"
+            >
+              Quick view
+            </Link>
+
+            <Link
               href={`${base}/path${query}`}
               className="hidden min-h-8 items-center rounded-[4px] bg-[#F07A57] px-3 font-mono text-[11px] font-semibold tracking-[0.1em] text-[#0B0A09] uppercase no-underline transition-transform hover:-translate-y-0.5 sm:inline-flex"
             >

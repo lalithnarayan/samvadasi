@@ -3,7 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import ai from '../../../../data/generated/audio-ai.json'
 
-export const revalidate = 300
+export const revalidate = 86400 // a safety net: a new or changed recording refreshes it at once (src/lib/revalidate.ts)
 
 const clean = (s: string) => s.replace(/[।॥|?]/g, ' ').replace(/\s+/g, ' ').trim()
 
@@ -17,5 +17,5 @@ export async function GET() {
     const url = d.url || (d.mime ? `/audio/rec/${d.id}` : '')
     if (url) map[clean(d.text)] = { url, kind: d.source === 'machine' ? 'ai' : 'rec', speaker: d.speaker || undefined }
   }
-  return NextResponse.json(map, { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400' } })
+  return NextResponse.json(map)
 }

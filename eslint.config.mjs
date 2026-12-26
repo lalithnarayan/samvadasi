@@ -17,7 +17,7 @@ const eslintConfig = [
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
   {
-    ignores: ['.next/', 'node_modules/', 'src/payload-types.ts', 'src/payload-generated-schema.ts', 'src/migrations/**', 'src/app/(payload)/**', 'vidyut-data/', 'public/', 'api/', 'data/'],
+    ignores: ['.next/', 'node_modules/', '.venv/', '.venv-tts/', 'src/payload-types.ts', 'src/payload-generated-schema.ts', 'src/migrations/**', 'src/app/(payload)/**', 'vidyut-data/', 'public/', 'api/', 'data/'],
   },
 ]
 

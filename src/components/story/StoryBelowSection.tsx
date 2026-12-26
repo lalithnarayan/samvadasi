@@ -24,10 +24,10 @@ export function StoryBelowSection() {
             >
               {copy.learnEyebrow}
             </p>
-            <h2 className={cn('serif-disp mt-2 text-3xl text-[#FFFAEA] sm:text-4xl', lang === 'en' ? 'leading-tight' : 'leading-snug')}>
+            <h2 className={cn('serif-disp mt-2 text-[#FFFAEA]', lang === 'en' ? 'text-3xl leading-tight sm:text-4xl' : 'text-2xl leading-snug sm:text-3xl')}>
               {copy.learnTitle}
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-white/85">
+            <p className={cn('mt-3 leading-relaxed text-white/85', lang === 'en' ? 'text-base' : 'text-sm sm:text-base')}>
               {copy.learnBody}
             </p>
           </div>

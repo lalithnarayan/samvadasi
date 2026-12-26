@@ -1,4 +1,6 @@
 import 'server-only'
+import { cache } from 'react'
+import { unstable_cache } from 'next/cache'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
 import type { DhatuLite, LakaraId, PhraseLite } from './grammar'
@@ -8,6 +10,13 @@ export const SPOKEN: LakaraId[] = ['lat', 'lan', 'lrt', 'lot', 'vidhi']
 const payload = () => getPayload({ config })
 
 type Doc = Record<string, any>
+
+/** The columns a verb list shows. Leaves out the large `derived` and `krdanta` tables, which only a verb's own page reads. */
+const LIST = {
+  slug: true, root: true, display: true, meaning_en: true, meaning_te: true, meaning_kn: true, meaning_ta: true, artha_sa: true, gloss: true,
+  gana: true, code: true, aupadeshika: true, prefixes: true, padas: true, preferredPada: true, irregular: true, commonPrefixed: true, status: true,
+  forms: true, participle: true, overrides: true,
+} as const
 
 /** Trim a CMS dhatu to what the site needs (optionally only the spoken lakāras, to keep pages light). */
 export function lite(d: Doc, lakaras?: LakaraId[], withDerived = false): DhatuLite & { aupadeshika: string; prefixes: string[] } {
@@ -24,29 +33,30 @@ export function lite(d: Doc, lakaras?: LakaraId[], withDerived = false): DhatuLi
   }
 }
 
-export async function getDhatu(slug: string) {
+/** Asked for twice per page (metadata and body), read once. */
+export const getDhatu = cache(async (slug: string) => {
   const p = await payload()
   const r = await p.find({ collection: 'dhatus', where: { slug: { equals: slug } }, limit: 1, depth: 0 })
   return r.docs[0] ? lite(r.docs[0], undefined, true) : null
-}
+})
 
 /** The common prefixed verbs (आ + गम् …), for the "With prefixes" tab. */
 export async function getPrefixed() {
   const p = await payload()
-  const r = await p.find({ collection: 'dhatus', where: { commonPrefixed: { equals: true } }, sort: 'display', limit: 1000, depth: 0, pagination: false })
+  const r = await p.find({ collection: 'dhatus', where: { commonPrefixed: { equals: true } }, sort: 'display', limit: 1000, depth: 0, pagination: false, select: LIST })
   return r.docs.map((d) => lite(d, SPOKEN))
 }
 
 /** A verb's family by prefix: its root and the common prefixed verbs built on the same dhātu. */
 export async function getRelatives(code: string, slug: string) {
   const p = await payload()
-  const r = await p.find({ collection: 'dhatus', where: { and: [{ code: { equals: code } }, { or: [{ commonPrefixed: { equals: true } }, { slug: { equals: code } }] }, { slug: { not_equals: slug } }] }, sort: 'display', limit: 40, depth: 0, pagination: false })
+  const r = await p.find({ collection: 'dhatus', where: { and: [{ code: { equals: code } }, { or: [{ commonPrefixed: { equals: true } }, { slug: { equals: code } }] }, { slug: { not_equals: slug } }] }, sort: 'display', limit: 40, depth: 0, pagination: false, select: LIST })
   return r.docs.map((d) => lite(d, ['lat']))
 }
 
 export async function getFeatured() {
   const p = await payload()
-  const r = await p.find({ collection: 'dhatus', where: { featured: { equals: true } }, sort: 'order', limit: 500, depth: 0, pagination: false })
+  const r = await p.find({ collection: 'dhatus', where: { featured: { equals: true } }, sort: 'order', limit: 500, depth: 0, pagination: false, select: LIST })
   return r.docs.map((d) => lite(d, SPOKEN))
 }
 
@@ -81,7 +91,7 @@ async function searchWhere(t: string): Promise<Where> {
 export async function searchDhatus(q: string, limit = 20, page = 1) {
   const p = await payload()
   const where = await searchWhere(q.trim())
-  const r = await p.find({ collection: 'dhatus', where, sort: '-featured', limit, page, depth: 0 })
+  const r = await p.find({ collection: 'dhatus', where, sort: '-featured', limit, page, depth: 0, select: LIST })
   return { total: r.totalDocs, pages: r.totalPages, page: r.page || 1, docs: r.docs.map((d) => lite(d, SPOKEN)) }
 }
 
@@ -126,6 +136,23 @@ export async function dhatuCount() {
   return (await p.count({ collection: 'dhatus' })).totalDocs
 }
 
+/**
+ * The /verbs page reads its query string, so the page itself can't be cached; its data is instead.
+ * An edit to any verb refreshes it at once (the 'dhatus' tag, src/lib/revalidate.ts). The deployment is
+ * part of the key because bulk seeding skips that refresh: a new deploy always starts from fresh data.
+ */
+const keep = <A extends unknown[], R>(name: string, read: (...a: A) => Promise<R>) =>
+  unstable_cache(read, [name, process.env.VERCEL_DEPLOYMENT_ID || ''], { tags: ['dhatus'], revalidate: 30 * 86400 })
+
+export const verbCounts = keep('verb-counts', async () => {
+  const [total, prefixed] = await Promise.all([dhatuCount(), prefixedCount()])
+  return { total, prefixed }
+})
+export const everydayVerbs = keep('verbs-everyday', getFeatured)
+export const prefixedVerbs = keep('verbs-prefixed', getPrefixed)
+/** One page of the whole Dhātupāṭha, without a search (searches are too varied to be worth keeping). */
+export const verbsByPage = keep('verbs-page', (page: number) => searchDhatus('', 40, page))
+
 /** Slugs for the sitemap. */
 export async function allSlugs() {
   const p = await payload()
@@ -151,11 +178,11 @@ export async function getNouns() {
   return r.docs.map((n) => nounLite(n))
 }
 
-export async function getNoun(slug: string) {
+export const getNoun = cache(async (slug: string) => {
   const p = await payload()
   const r = await p.find({ collection: 'nouns', where: { slug: { equals: slug } }, limit: 1, depth: 0 })
   return r.docs[0] ? nounLite(r.docs[0], true) : null
-}
+})
 
 export async function getAvyayas() {
   const p = await payload()

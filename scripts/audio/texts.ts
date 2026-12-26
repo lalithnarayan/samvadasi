@@ -9,6 +9,7 @@ import { getPayload } from 'payload'
 import config from '../../src/payload.config'
 import { cellFor, joinWords, subject, tinCell, type DhatuLite, type WhenId } from '../../src/lib/grammar'
 import { lite, SPOKEN } from '../../src/lib/data'
+import { exampleTexts, soundTexts } from '../../src/lib/articulation'
 
 export const clean = (s: string) => s.replace(/[।॥|?]/g, ' ').replace(/\s+/g, ' ').trim()
 
@@ -27,6 +28,9 @@ async function main() {
   for (const a of await all('avyayas')) { add(a.word, 'word', '/words'); add(a.example, 'phrase', '/words') }
   for (const k of await all('packs')) for (const w of k.words || []) add(w.sa, 'word', `/packs/${k.slug}`)
   for (const n of await all('nouns')) add(n.forms?.[0]?.[0]?.[0], 'noun', `/noun/${n.slug}`)
+
+  for (const x of soundTexts()) add(x, 'sound', '/script')
+  for (const x of exampleTexts()) add(x, 'example', '/script')
 
   const featured = (await payload.find({ collection: 'dhatus', where: { featured: { equals: true } }, limit: 500, depth: 0, pagination: false })).docs as any[]
   for (const d of featured) {

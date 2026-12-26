@@ -9,6 +9,7 @@ import { DEEP, useSamvada } from '@/components/samvada/state'
 import { PracticeShell as Shell, SessionHeader, ChoiceButton, choiceState } from '@/components/practice'
 import { langIndex } from '@/lib/i18n'
 import { useStored, writeStored } from '@/lib/storage'
+import { Articulation } from './Articulation'
 
 const KEY = 'samvada:script:v1'
 const parseLevel = (raw: string | null) => { const n = Number(raw); return Number.isInteger(n) && n >= 0 && n <= MAX_LEVEL ? n : 0 }
@@ -69,6 +70,8 @@ export function ScriptClient({ pool }: { pool: TodayPool }) {
         </ul>
         <p className="m-0 text-[13px] opacity-70">{t('sc.key', { s: yourScript })}</p>
       </section>
+
+      <Articulation />
 
       {nextL ? (
         <section aria-labelledby="sc-next" className="flex flex-col gap-3">

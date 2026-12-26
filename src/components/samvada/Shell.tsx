@@ -13,6 +13,8 @@ import { dictFor } from '@/lib/i18n/server'
 // Self-hosted fonts (Fontsource): no request to Google, builds work offline.
 import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/bricolage-grotesque/opsz.css'
+import '@fontsource/instrument-serif/400.css'
+import '@fontsource/instrument-serif/400-italic.css'
 import '@fontsource/rozha-one/devanagari.css'
 import '@fontsource/rozha-one/latin.css'
 import '@fontsource/noto-serif-devanagari/devanagari-400.css'
@@ -34,7 +36,7 @@ export const baseMetadata: Metadata = {
   twitter: { card: 'summary_large_image' },
   appleWebApp: { capable: true, title: 'संवदसि', statusBarStyle: 'default' },
 }
-export const baseViewport: Viewport = { themeColor: '#F4F1EB', width: 'device-width', initialScale: 1 }
+export const baseViewport: Viewport = { themeColor: '#015186', width: 'device-width', initialScale: 1 }
 
 /** The html shell shared by the English pages and the /te, /kn, /ta copies. */
 export function Shell({ sc = 'deva', children }: { sc?: ScriptId; children: React.ReactNode }) {

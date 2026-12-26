@@ -7,7 +7,7 @@ import { nounPattern } from '@/lib/grammar'
 import { cardUrl } from '@/lib/card'
 import { breadcrumbs, langOf, nounMeta, plain, termLd } from '@/lib/seo'
 
-export const revalidate = 86400 // a safety net: edits refresh pages at once (src/lib/revalidate.ts)
+export const revalidate = 2592000 // a safety net: edits refresh pages at once (src/lib/revalidate.ts)
 /** Built on the first visit, then cached until a noun changes (an empty list turns on caching). */
 export async function generateStaticParams() { return [] }
 type P = { params: Promise<{ slug: string; lang?: string }> }
