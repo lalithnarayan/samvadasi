@@ -22,11 +22,19 @@ import {
   actionClipSpec,
   adjectiveLine,
   COUPLE1_ACTIONS,
+  COUPLE1_ADJS,
+  COUPLE2_ITEMS,
   MAHESHVARA_SUTRAS,
+  pairedStoryLine,
+  praiseLine,
   resolveActiveVideo,
   scrollActionAt,
+  scrollCouple2At,
+  scrollGenderAt,
   storyLine,
   type Couple1Action,
+  type Couple1AdjKey,
+  type Couple2Pick,
   type StoryPerson,
   type StoryVerbKey,
   type StoryWhen,
@@ -34,15 +42,6 @@ import {
 import { STORY_COPY } from '@/components/story/storyI18n'
 
 export type StoryVerbs = Record<StoryVerbKey, DhatuLite | null>
-
-type CouplePick = 'woman-stand' | 'woman-ask' | 'man-sit' | 'both-laugh' | 'adj-happy' | 'adj-calm'
-
-const COUPLE_VERB: Record<Exclude<CouplePick, 'adj-happy' | 'adj-calm'>, StoryVerbKey> = {
-  'woman-stand': 'stha',
-  'woman-ask': 'pracch',
-  'man-sit': 'upavish',
-  'both-laugh': 'has',
-}
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
@@ -66,6 +65,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
   const [sWhen, setSWhen] = useState<StoryWhen>('lat')
   const [khadOverridden, setKhadOverridden] = useState(false)
   const [activeAction, setActiveAction] = useState<Couple1Action | null>(null)
+  const [couple1Adj, setCouple1Adj] = useState<Couple1AdjKey | null>(null)
   const [clipPlayP, setClipPlayP] = useState<number>(0)
   const [neutralRest, setNeutralRest] = useState(false)
   const isProgrammaticScrollRef = useRef(false)
@@ -73,8 +73,8 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
 
   // Clean instant cut between scenes (zero angle-blink flicker)
 
-  // Step 7: second couple verb selection
-  const [couplePick, setCouplePick] = useState<CouplePick>('woman-stand')
+  // Step 7: second couple verb / adjective selection (null = follows scroll)
+  const [couple2Pick, setCouple2Pick] = useState<Couple2Pick | null>(null)
 
   // Step 8: Maheshvara sutras drum reveal
   const [sutraCount, setSutraCount] = useState(0)
@@ -122,7 +122,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     const unlockIfManual = () => {
       if (!isProgrammaticScrollRef.current) {
         setActiveAction(null)
+        setCouple1Adj(null)
         setNeutralRest(false)
+        setCouple2Pick(null)
       }
     }
 
@@ -158,7 +160,6 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     }
 
     const onScroll = () => {
-      unlockIfManual()
       if (!wheelActiveRef.current) {
         wheelCurrentRef.current = window.scrollY
         wheelTargetRef.current = window.scrollY
@@ -268,6 +269,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
   }
 
   const triggerCouple1Action = (action: Couple1Action) => {
+    setCouple1Adj(null)
     const nextPer: StoryPerson = action === 'catch' || action === 'throw' ? 'p' : sPer
     const nextGen: Gender = action === 'catch' || action === 'throw' ? 'f' : sGen
     if (action === 'catch' || action === 'throw') {
@@ -285,30 +287,30 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     scrollToProgress(spec.targetP)
   }
 
+  const pickCouple1Adj = (adj: Couple1AdjKey) => {
+    setActiveAction(null)
+    setCouple1Adj(adj)
+    if (adj === 'ripe' || adj === 'sweet') {
+      setSPer('p')
+    }
+  }
+
   const footerVisible = p >= 0.14 && p < 0.80
   const inCoupleOne = p >= 0.14 && p < 0.61
   const inCoupleTwo = p >= 0.69 && p < 0.80
 
   const scrollCouple1Action = scrollActionAt(p)
-
   const currentCouple1Action = activeAction ?? scrollCouple1Action
   const activeCouple1Verb = ACTION_TO_VERB[currentCouple1Action]
 
-  const pickCouple = (next: CouplePick) => {
-    setCouplePick(next)
-    if (next === 'woman-stand' || next === 'woman-ask') {
-      setSPer('p')
-      setSNum(0)
-      setSGen('f')
-    } else if (next === 'man-sit') {
-      setSPer('p')
-      setSNum(0)
-      setSGen('m')
-    } else {
-      setSPer('p')
-      setSNum(1)
-      setSGen('m')
-    }
+  const activeCouple2Id = couple2Pick ?? scrollCouple2At(p)
+  const activeCouple2Item = COUPLE2_ITEMS.find((x) => x.id === activeCouple2Id) ?? COUPLE2_ITEMS[0]
+
+  const pickCouple = (item: (typeof COUPLE2_ITEMS)[number]) => {
+    setCouple2Pick(item.id)
+    setSPer(item.defaultPer)
+    setSNum(item.defaultNum)
+    setSGen(item.defaultGen)
   }
 
   const handleFooterChange = (patch: Partial<{ per: StoryPerson; num: Num; gen: Gender; when: StoryWhen }>) => {
@@ -316,7 +318,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     if (patch.num !== undefined) setSNum(patch.num)
     if (patch.gen !== undefined) setSGen(patch.gen)
     if (patch.when !== undefined) setSWhen(patch.when)
-    if (!inCoupleTwo) {
+    if (inCoupleTwo) {
+      if (!couple2Pick) setCouple2Pick(activeCouple2Item.id)
+    } else {
       setKhadOverridden(true)
       // If user is already paused/viewing a Couple 1 verb and toggles gender or tense, re-sync playback smoothly
       if (activeAction && (patch.gen !== undefined || patch.when !== undefined || patch.per !== undefined)) {
@@ -331,46 +335,60 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     if (p < 0.14) return null
 
     if (inCoupleOne) {
+      if (couple1Adj) {
+        const res = adjectiveLine(couple1Adj, sPer, sNum, sGen, sWhen, lang)
+        return { noun: res.pronoun, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
+      }
       if (activeCouple1Verb === 'pat' && !khadOverridden) {
         const res = storyLine('pat', verbs.pat, 'p', sNum, 'm', sWhen, lang)
         if (res) return { noun: res.pronoun, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
       }
       if (khadOverridden || activeAction) {
         const res = storyLine(activeCouple1Verb, verbs[activeCouple1Verb], sPer, sNum, sGen, sWhen, lang)
-        if (res) return { noun: res.pronoun, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
+        if (res) return { noun: res.pronoun, actor: res.actor, receiver: res.receiver, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
       }
+      const syncedGen = scrollGenderAt(p, sGen)
       const res = storyLine(
         activeCouple1Verb,
         verbs[activeCouple1Verb],
         activeCouple1Verb === 'pat' ? 'p' : sPer,
         sNum,
-        activeCouple1Verb === 'khad' ? sGen : currentCouple1Action === 'give' || currentCouple1Action === 'throw' || currentCouple1Action === 'catch' ? 'f' : sGen,
+        syncedGen,
         sWhen,
         lang,
       )
-      if (res) return { noun: res.pronoun, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
+      if (res) return { noun: res.pronoun, actor: res.actor, receiver: res.receiver, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
     }
 
     // Step 7: Second couple (verbs + adjectives)
     if (inCoupleTwo) {
-      if (couplePick === 'adj-happy' || couplePick === 'adj-calm') {
-        const res = adjectiveLine(couplePick === 'adj-happy' ? 'happy' : 'calm', sPer, sNum, sGen, sWhen, lang)
+      const cPer = couple2Pick ? sPer : activeCouple2Item.defaultPer
+      const cNum = couple2Pick ? sNum : activeCouple2Item.defaultNum
+      const cGen = couple2Pick ? sGen : activeCouple2Item.defaultGen
+      if (activeCouple2Item.id === 'praise') {
+        const res = praiseLine(cPer, cNum, cGen, sWhen, lang)
+        return { noun: res.pronoun, actor: res.actor, receiver: res.receiver, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
+      }
+      if (activeCouple2Item.kind === 'adj' && activeCouple2Item.adjKey) {
+        const res = adjectiveLine(activeCouple2Item.adjKey, cPer, cNum, cGen, sWhen, lang)
         return { noun: res.pronoun, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
       }
-      const vKey = COUPLE_VERB[couplePick]
-      const res = storyLine(vKey, verbs[vKey], sPer, sNum, sGen, sWhen, lang)
-      if (res) {
-        return { noun: res.pronoun, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
+      if (activeCouple2Item.verbKey) {
+        const res = storyLine(activeCouple2Item.verbKey, verbs[activeCouple2Item.verbKey], cPer, cNum, cGen, sWhen, lang)
+        if (res) {
+          return { noun: res.pronoun, actor: res.actor, receiver: res.receiver, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
+        }
       }
     }
 
     return null
-  }, [p, inCoupleOne, inCoupleTwo, sNum, sPer, sGen, sWhen, khadOverridden, couplePick, verbs, activeCouple1Verb, currentCouple1Action, activeAction, lang])
+  }, [p, inCoupleOne, inCoupleTwo, couple1Adj, sNum, sPer, sGen, sWhen, khadOverridden, couple2Pick, activeCouple2Item, verbs, activeCouple1Verb, activeAction, lang])
 
   const disabledWhens = useMemo<StoryWhen[]>(() => {
-    if (inCoupleTwo && (couplePick === 'adj-happy' || couplePick === 'adj-calm')) return []
+    if (inCoupleOne && couple1Adj) return []
+    if (inCoupleTwo && activeCouple2Item.kind === 'adj') return []
     const vKey: StoryVerbKey | null = inCoupleTwo
-      ? COUPLE_VERB[couplePick as Exclude<CouplePick, 'adj-happy' | 'adj-calm'>]
+      ? activeCouple2Item.verbKey ?? null
       : inCoupleOne
         ? activeCouple1Verb
         : null
@@ -381,7 +399,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
       if (!storyLine(vKey, dhatu, sPer, sNum, sGen, w)) out.push(w)
     }
     return out
-  }, [inCoupleTwo, inCoupleOne, activeCouple1Verb, couplePick, verbs, sPer, sNum, sGen])
+  }, [inCoupleTwo, inCoupleOne, couple1Adj, activeCouple1Verb, activeCouple2Item, verbs, sPer, sNum, sGen])
 
   // Focal points keep both faces inside the 390px mobile crop
   const redFocalX = isMobile ? 0.89 : 0.5
@@ -391,9 +409,31 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     if (!activeStepLine) return null
     const [stemSc, endSc] = splitScript(activeStepLine.stem, activeStepLine.end, sc)
     const nounSc = toScript(activeStepLine.noun, sc)
+    const actorSc = activeStepLine.actor ? toScript(activeStepLine.actor, sc) : nounSc
+    const receiverSc = activeStepLine.receiver ? toScript(activeStepLine.receiver, sc) : ''
     const fullIast = iast(activeStepLine.fullDeva)
-    return { ...activeStepLine, nounSc, stemSc, endSc, fullIast }
+    return { ...activeStepLine, nounSc, actorSc, receiverSc, stemSc, endSc, fullIast }
   }, [activeStepLine, sc])
+
+  const pairedLine = useMemo(() => {
+    if (inCoupleOne && !couple1Adj) {
+      const syncedGen = khadOverridden || activeAction ? sGen : scrollGenderAt(p, sGen)
+      const pPer = activeCouple1Verb === 'pat' ? 'p' : sPer
+      const pair = pairedStoryLine(activeCouple1Verb, verbs.drish, verbs.grah, verbs.has, pPer, sNum, syncedGen, sWhen, lang)
+      if (!pair) return null
+      return { ...pair, devaSc: toScript(pair.fullDeva, sc), iast: iast(pair.fullDeva) }
+    }
+    if (inCoupleTwo && activeCouple2Item.kind === 'verb' && (activeCouple2Item.verbKey === 'pracch' || activeCouple2Item.id === 'praise')) {
+      const cPer = couple2Pick ? sPer : activeCouple2Item.defaultPer
+      const cNum = couple2Pick ? sNum : activeCouple2Item.defaultNum
+      const cGen = couple2Pick ? sGen : activeCouple2Item.defaultGen
+      const key = activeCouple2Item.id === 'praise' ? 'praise' : 'pracch'
+      const pair = pairedStoryLine(key, verbs.drish, verbs.grah, verbs.has, cPer, cNum, cGen, sWhen, lang)
+      if (!pair) return null
+      return { ...pair, devaSc: toScript(pair.fullDeva, sc), iast: iast(pair.fullDeva) }
+    }
+    return null
+  }, [inCoupleOne, inCoupleTwo, couple1Adj, khadOverridden, activeAction, sGen, sPer, sNum, sWhen, p, activeCouple1Verb, activeCouple2Item, couple2Pick, verbs.drish, verbs.grah, verbs.has, lang, sc])
 
   const skFont = sc === 'deva' ? 'var(--font-sk-deva)' : `var(--font-sk-${sc})`
 
@@ -407,7 +447,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     if (videoName === 'front') return loopP
     if (sWhen === 'lan') return end - span * 0.08 * breatheWave
     if (sWhen === 'lrt') return start + span * 0.08 * breatheWave
-    if (neutralRest || reducedMotion) return end - span * 0.1 * breatheWave
+    if (neutralRest || reducedMotion) {
+      return activeAction === 'throw' ? start + span * (0.72 - 0.12 * breatheWave) : end - span * 0.1 * breatheWave
+    }
     return start + span * clipPlayP
   }
 
@@ -518,13 +560,18 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
             <div className="absolute inset-x-0 bottom-8 mx-auto max-w-[920px] px-5 text-center sm:bottom-12">
               <h1
                 className={cn(
-                  'serif-disp text-4xl text-[#FFFAEA] drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)] sm:text-6xl',
-                  lang === 'en' ? 'leading-tight' : 'leading-snug',
+                  'serif-disp text-[#FFFAEA] drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)]',
+                  lang === 'en' ? 'text-4xl leading-tight sm:text-6xl' : 'text-3xl leading-snug sm:text-5xl',
                 )}
               >
                 {copy.heroTitle}
               </h1>
-              <p className="mx-auto mt-3 max-w-[600px] text-base leading-relaxed text-white/85 sm:text-lg">
+              <p
+                className={cn(
+                  'mx-auto mt-3 max-w-[600px] leading-relaxed text-white/85',
+                  lang === 'en' ? 'text-base sm:text-lg' : 'text-sm sm:text-base',
+                )}
+              >
                 {copy.heroSub}
               </p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
@@ -605,9 +652,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               <div className="absolute inset-0" style={{ opacity: activeVideo === 'eat-loop' ? 1 : 0, pointerEvents: 'none' }}>
                 <StoryFrameCanvas
                   name="couple-1-eat-loop"
-                  frameCount={145}
+                  frameCount={289}
                   progress={activeClipProgress('eat-loop', clamp01((p - 0.45) / 0.12))}
-                  shouldLoad={p >= 0.22}
+                  shouldLoad={p >= 0.14}
                   focalX={redFocalX}
                   focalY={0.42}
                   alt="The man eats, gives the fruit back, and she eats and throws the seed"
@@ -631,7 +678,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               ) : (
                 <StoryFrameCanvas
                   name="couple-transition"
-                  frameCount={97}
+                  frameCount={193}
                   progress={clamp01((p - 0.61) / 0.08)}
                   shouldLoad
                   focalX={0.5}
@@ -681,7 +728,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               ) : (
                 <StoryFrameCanvas
                   name="pavillion-transition"
-                  frameCount={109}
+                  frameCount={217}
                   progress={clamp01((p - 0.80) / 0.08)}
                   shouldLoad
                   focalX={0.5}
@@ -715,7 +762,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                 />
               )}
 
-              <DamaruStreamCanvas active={sutraCount > 0 && !reducedMotion && activeVideo === 'pavillion'} beat={sutraCount} />
+              <DamaruStreamCanvas active={!reducedMotion && activeVideo === 'pavillion'} beat={sutraCount} />
 
               <div
                 aria-hidden
@@ -731,11 +778,11 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                     {MAHESHVARA_SUTRAS.slice(0, sutraCount).map((s, idx) => (
                       <span
                         key={s}
-                        className="rounded-full border border-white/25 bg-[#07111A]/75 px-3 py-1 text-[15px] text-[#FFFAEA] backdrop-blur-sm sm:text-[17px]"
+                        className="rounded-full border border-white/25 bg-[#07111A]/75 px-3 py-1 text-sm text-[#FFFAEA] backdrop-blur-sm sm:text-base"
                         style={{ fontFamily: skFont }}
                         lang="sa"
                       >
-                        <span className="mr-1 font-mono text-[10px] text-[#F07A57]">{idx + 1}.</span>
+                        <span className="mr-1 font-mono text-xs text-[#F07A57]">{idx + 1}.</span>
                         {toScript(s, sc)}
                       </span>
                     ))}
@@ -743,7 +790,12 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                 )}
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <p className="serif-disp max-w-[660px] text-[clamp(24px,3vw,36px)] leading-[1.18] text-[#FFFAEA] drop-shadow-[0_2px_14px_rgba(0,0,0,0.8)]">
+                  <p
+                    className={cn(
+                      'serif-disp max-w-[660px] text-[#FFFAEA] drop-shadow-[0_2px_14px_rgba(0,0,0,0.8)]',
+                      lang === 'en' ? 'text-2xl leading-snug sm:text-3xl' : 'text-xl leading-snug sm:text-2xl',
+                    )}
+                  >
                     {copy.sutrasLine}
                   </p>
 
@@ -751,7 +803,10 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                     <button
                       type="button"
                       onClick={startDrum}
-                      className="min-h-10 rounded-full border border-[#C8A86B]/80 bg-[#07111A]/65 px-4 font-mono text-[11px] font-semibold tracking-[0.1em] text-[#FFFAEA] uppercase backdrop-blur-sm transition-colors hover:bg-[#C8A86B] hover:text-[#0B0A09]"
+                      className={cn(
+                        'min-h-10 rounded-full border border-[#C8A86B]/80 bg-[#07111A]/65 px-4 text-xs font-semibold text-[#FFFAEA] backdrop-blur-sm transition-colors hover:bg-[#C8A86B] hover:text-[#0B0A09]',
+                        lang === 'en' ? 'font-mono tracking-[0.1em] uppercase' : 'font-sans tracking-normal',
+                      )}
                     >
                       {sutraCount === 0
                         ? copy.tapDrum
@@ -793,98 +848,155 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
 
           {/* Editorial Sky Focal Point: Left sky on Couple 1, Right sky on Couple 2 (lower band on mobile) */}
           {(inCoupleOne || inCoupleTwo) && (
-            <div
-              className={cn(
-                'pointer-events-none fixed inset-x-0 z-20 px-4 sm:inset-x-auto sm:top-[20%] sm:bottom-auto sm:px-0',
-                sPer === 'p' ? 'bottom-[124px]' : 'bottom-[106px]',
-                inCoupleOne
-                  ? 'sm:left-[max(2rem,4vw)] sm:max-w-[580px]'
-                  : 'sm:right-[max(2rem,4vw)] sm:max-w-[540px] sm:text-right',
-              )}
-            >
-              {/* Sleek text-only underline verb/adjective index (no heavy dark pills) */}
+              <div
+                className={cn(
+                  'pointer-events-none fixed inset-x-0 z-20 px-4 sm:inset-x-auto sm:top-[20%] sm:bottom-auto sm:px-0',
+                  sPer === 'p' ? 'bottom-[124px]' : 'bottom-[106px]',
+                  inCoupleOne
+                    ? lang === 'en'
+                      ? 'sm:left-[max(2rem,4vw)] sm:max-w-[700px]'
+                      : 'sm:left-[max(2rem,4vw)] sm:max-w-[740px]'
+                    : lang === 'en'
+                      ? 'sm:right-[max(2rem,4vw)] sm:max-w-[580px] sm:text-right'
+                      : 'sm:right-[max(2rem,4vw)] sm:max-w-[660px] sm:text-right',
+                )}
+              >
+              {/* Couple 1: Row 1 = 7 story verbs, Row 2 = 3 adjectives (no orphan wrap) */}
               {inCoupleOne && (
-                <div className="pointer-events-auto mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/15 pb-2">
-                  {COUPLE1_ACTIONS.map((v) => {
-                    const on = currentCouple1Action === v.id
-                    return (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => triggerCouple1Action(v.id)}
-                        aria-pressed={on}
-                        className={cn(
-                          'relative whitespace-nowrap pb-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
-                          on
-                            ? 'font-semibold text-[#FFFAEA]'
-                            : 'text-white/90 hover:text-white',
-                        )}
-                      >
-                        <span style={{ fontFamily: skFont }} lang="sa">{toScript(v.root, sc)}</span>
-                        <span className="ml-1 text-xs opacity-85">{copy.couple1Labels[v.id]}</span>
-                        {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F07A57]" />}
-                      </button>
-                    )
-                  })}
+                <div className="pointer-events-auto mb-3 flex flex-col gap-1.5 border-b border-white/15 pb-2.5">
+                  <div
+                    className={cn(
+                      'flex flex-wrap items-center gap-y-1.5',
+                      lang === 'en' ? 'gap-x-3.5' : 'gap-x-2.5',
+                    )}
+                  >
+                    {COUPLE1_ACTIONS.map((v) => {
+                      const on = !couple1Adj && currentCouple1Action === v.id
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => triggerCouple1Action(v.id)}
+                          aria-pressed={on}
+                          className={cn(
+                            'relative whitespace-nowrap pb-1 transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
+                            lang === 'en' ? 'text-sm' : 'text-xs',
+                            on ? 'font-semibold text-[#FFFAEA]' : 'text-white/85 hover:text-white',
+                          )}
+                        >
+                          <span style={{ fontFamily: skFont }} lang="sa">{toScript(v.root, sc)}</span>
+                          <span className="ml-1 text-xs opacity-85">{copy.couple1Labels[v.id]}</span>
+                          {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F07A57]" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-mono text-[10px] tracking-[0.14em] text-[#E5C98E] uppercase">
+                      Adj
+                    </span>
+                    {COUPLE1_ADJS.map((adj) => {
+                      const on = couple1Adj === adj.id
+                      return (
+                        <button
+                          key={adj.id}
+                          type="button"
+                          onClick={() => pickCouple1Adj(adj.id)}
+                          aria-pressed={on}
+                          className={cn(
+                            'relative whitespace-nowrap pb-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
+                            on ? 'font-semibold text-[#FFFAEA]' : 'text-white/80 hover:text-white',
+                          )}
+                        >
+                          <span style={{ fontFamily: skFont }} lang="sa">{toScript(adj.root, sc)}</span>
+                          <span className="ml-1 opacity-85">{copy.couple1AdjLabels[adj.id]}</span>
+                          {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C8A86B]" />}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               )}
 
               {inCoupleTwo && (
-                <div className="pointer-events-auto mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/15 pb-2 sm:justify-end">
-                  {(
-                    [
-                      { id: 'woman-stand', label: couplePick === 'woman-ask' ? copy.womanAsks : copy.womanStands, toggleAsk: true },
-                      { id: 'man-sit', label: copy.manSits },
-                      { id: 'both-laugh', label: copy.bothLaugh },
-                      { id: 'adj-happy', label: copy.adjHappy },
-                      { id: 'adj-calm', label: copy.adjCalm },
-                    ] as const
-                  ).map((item) => {
-                    const on =
-                      item.id === 'woman-stand'
-                        ? couplePick === 'woman-stand' || couplePick === 'woman-ask'
-                        : couplePick === item.id
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() =>
-                          'toggleAsk' in item && item.toggleAsk
-                            ? pickCouple(couplePick === 'woman-stand' ? 'woman-ask' : 'woman-stand')
-                            : pickCouple(item.id)
-                        }
-                        aria-pressed={on}
-                        className={cn(
-                          'relative whitespace-nowrap pb-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
-                          on ? 'font-semibold text-[#FFFAEA]' : 'text-white/90 hover:text-white',
-                        )}
-                      >
-                        {item.label}
-                        {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F07A57]" />}
-                      </button>
-                    )
-                  })}
+                <div className="pointer-events-auto mb-3 flex flex-col gap-1.5 border-b border-white/15 pb-2.5 sm:items-end">
+                  <div
+                    className={cn(
+                      'flex flex-wrap items-center gap-y-1.5 sm:justify-end',
+                      lang === 'en' ? 'gap-x-3.5' : 'gap-x-2.5',
+                    )}
+                  >
+                    {COUPLE2_ITEMS.filter((x) => x.kind === 'verb').map((item) => {
+                      const on = activeCouple2Item.id === item.id
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => pickCouple(item)}
+                          aria-pressed={on}
+                          className={cn(
+                            'relative whitespace-nowrap pb-1 transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
+                            lang === 'en' ? 'text-sm' : 'text-xs',
+                            on ? 'font-semibold text-[#FFFAEA]' : 'text-white/85 hover:text-white',
+                          )}
+                        >
+                          <span style={{ fontFamily: skFont }} lang="sa">{toScript(item.root, sc)}</span>
+                          <span className="ml-1 text-xs opacity-85">{copy.couple2Labels[item.id]}</span>
+                          {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F07A57]" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:justify-end">
+                    <span className="font-mono text-[10px] tracking-[0.14em] text-[#E5C98E] uppercase">
+                      Adj
+                    </span>
+                    {COUPLE2_ITEMS.filter((x) => x.kind === 'adj').map((item) => {
+                      const on = activeCouple2Item.id === item.id
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => pickCouple(item)}
+                          aria-pressed={on}
+                          className={cn(
+                            'relative whitespace-nowrap pb-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
+                            on ? 'font-semibold text-[#FFFAEA]' : 'text-white/80 hover:text-white',
+                          )}
+                        >
+                          <span style={{ fontFamily: skFont }} lang="sa">{toScript(item.root, sc)}</span>
+                          <span className="ml-1 opacity-85">{copy.couple2Labels[item.id]}</span>
+                          {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C8A86B]" />}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               )}
 
-              {/* Open editorial Sanskrit line in the open sky */}
+              {/* Cohesive frosted-glass sentence + paired reaction stage */}
               {renderedLine && (
                 <div
                   className={cn(
-                    'pointer-events-auto flex flex-col gap-1.5 drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)]',
+                    'pointer-events-auto inline-flex max-w-full flex-col gap-2 rounded-2xl border border-white/15 bg-[#07111A]/60 px-4 py-3.5 shadow-[0_10px_32px_rgba(0,0,0,0.4)] backdrop-blur-md sm:px-5 sm:py-4',
                     inCoupleTwo && 'sm:items-end sm:text-right',
                   )}
                 >
                   <div
                     className={cn(
-                      'flex flex-wrap items-baseline gap-x-3 gap-y-1 text-3xl text-[#FFFAEA] sm:text-5xl',
-                      sc === 'deva' ? 'leading-tight' : 'leading-snug',
+                      'flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[#FFFAEA]',
+                      pairedLine
+                        ? sc === 'deva' ? 'text-2xl leading-tight sm:text-4xl' : 'text-xl leading-snug sm:text-3xl'
+                        : sc === 'deva' ? 'text-3xl leading-tight sm:text-5xl' : 'text-2xl leading-snug sm:text-4xl',
                       inCoupleTwo && 'sm:justify-end',
                     )}
                     style={{ fontFamily: skFont }}
                     lang="sa"
                   >
-                    <span>{renderedLine.nounSc}</span>
+                    <span>{renderedLine.actorSc}</span>
+                    {renderedLine.receiverSc && (
+                      <span className="text-[#F2DCAB]">{renderedLine.receiverSc}</span>
+                    )}
                     <span>
                       {renderedLine.stemSc}
                       <span className="font-bold text-[#F07A57]">{renderedLine.endSc}</span>
@@ -899,13 +1011,44 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                     )}
                     <span
                       className={cn(
-                        'text-xs text-white/85',
+                        'text-xs text-white/90',
                         lang === 'en' ? 'font-mono tracking-[0.1em] uppercase' : 'font-sans tracking-normal',
                       )}
                     >
                       {renderedLine.en}
                     </span>
                   </div>
+                  {pairedLine && (
+                    <div className={cn('mt-1 flex flex-col gap-1 border-t border-white/15 pt-2.5', inCoupleTwo && 'sm:items-end')}>
+                      <div
+                        className={cn(
+                          'flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[#F2DCAB]',
+                          sc === 'deva' ? 'text-2xl leading-tight sm:text-4xl' : 'text-xl leading-snug sm:text-3xl',
+                          inCoupleTwo && 'sm:justify-end',
+                        )}
+                        style={{ fontFamily: skFont }}
+                        lang="sa"
+                      >
+                        <span>{pairedLine.devaSc}</span>
+                        <StorySpeak text={pairedLine.fullDeva} />
+                      </div>
+                      <div className={cn('flex flex-wrap items-baseline gap-x-3 gap-y-1', inCoupleTwo && 'sm:justify-end')}>
+                        {tr && (
+                          <span className="font-serif text-base italic text-[#F2DCAB]/90 sm:text-xl">
+                            {pairedLine.iast}
+                          </span>
+                        )}
+                        <span
+                          className={cn(
+                            'text-xs text-[#F2DCAB]/90',
+                            lang === 'en' ? 'font-mono tracking-[0.1em] uppercase' : 'font-sans tracking-normal',
+                          )}
+                        >
+                          {pairedLine.en}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

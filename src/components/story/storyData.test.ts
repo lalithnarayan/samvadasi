@@ -62,19 +62,19 @@ describe('storyData & storyI18n', () => {
 
   it('conjugates khād with unjoined pronouns across person, number, and tense', () => {
     expect(storyLine('khad', KHAD, 'u', 0, 'm', 'lat', 'en')).toMatchObject({
-      pronoun: 'अहम्',
-      fullDeva: 'अहम् खादामि',
-      en: 'I eat',
+      pronoun: 'अहम् आम्रम्',
+      fullDeva: 'अहम् आम्रम् खादामि',
+      en: 'I eat the mango',
     })
     expect(storyLine('khad', KHAD, 'm', 1, 'f', 'lrt', 'en')).toMatchObject({
-      pronoun: 'युवाम्',
-      fullDeva: 'युवाम् खादिष्यथः',
-      en: 'You two will eat',
+      pronoun: 'युवाम् आम्रम्',
+      fullDeva: 'युवाम् आम्रम् खादिष्यथः',
+      en: 'You two will eat the mango',
     })
     expect(storyLine('khad', KHAD, 'p', 2, 'f', 'lan', 'en')).toMatchObject({
-      pronoun: 'ताः',
-      fullDeva: 'ताः अखादन्',
-      en: 'They ate',
+      pronoun: 'ताः आम्रम्',
+      fullDeva: 'ताः आम्रम् अखादन्',
+      en: 'They ate the mango',
     })
   })
 
@@ -135,11 +135,14 @@ describe('storyData & storyI18n', () => {
       expect(localizedStoryGloss(lang, 'khad', 'p', 0, 'f', 'lat').length).toBeGreaterThan(3)
       expect(localizedStoryGloss(lang, 'pat', 'p', 0, 'm', 'lat').length).toBeGreaterThan(3)
     }
-    expect(localizedStoryGloss('te', 'khad', 'u', 0, 'm', 'lat')).toBe('నేను తింటున్నాను')
-    expect(localizedStoryGloss('te', 'khad', 'p', 0, 'f', 'lat')).toBe('ఆమె తింటోంది')
-    expect(localizedStoryGloss('te', 'khad', 'p', 0, 'm', 'lat')).toBe('అతను తింటున్నాడు')
-    expect(localizedStoryGloss('kn', 'khad', 'u', 0, 'm', 'lat')).toBe('ನಾನು ತಿನ್ನುತ್ತೇನೆ')
-    expect(localizedStoryGloss('ta', 'khad', 'u', 0, 'm', 'lat')).toBe('நான் சாப்பிடுகிறேன்')
+    expect(localizedStoryGloss('te', 'khad', 'u', 0, 'm', 'lat')).toBe('నేను మామిడి పండును తింటున్నాను')
+    expect(localizedStoryGloss('te', 'khad', 'p', 0, 'f', 'lat')).toBe('ఆమె మామిడి పండును తింటోంది')
+    expect(localizedStoryGloss('te', 'khad', 'p', 0, 'm', 'lat')).toBe('అతను మామిడి పండును తింటున్నాడు')
+    expect(localizedStoryGloss('kn', 'khad', 'u', 0, 'm', 'lat')).toBe('ನಾನು ಮಾವಿನ ಹಣ್ಣನ್ನು ತಿನ್ನುತ್ತೇನೆ')
+    expect(localizedStoryGloss('ta', 'khad', 'u', 0, 'm', 'lat')).toBe('நான் மாம்பழத்தை சாப்பிடுகிறேன்')
+    expect(localizedStoryGloss('en', 'da', 'p', 0, 'f', 'lat')).toBe('She gives to him')
+    expect(localizedStoryGloss('en', 'da', 'p', 0, 'm', 'lat')).toBe('He gives to her')
+    expect(localizedStoryGloss('en', 'kship', 'p', 0, 'f', 'lat')).toBe('She throws the seed')
     expect(adjectiveLine('calm', 'p', 0, 'f', 'lat', 'te').en).toBe('ఆమె శాంతంగా ఉంది')
     expect(adjectiveLine('calm', 'p', 0, 'm', 'lat', 'te').en).toBe('అతను శాంతంగా ఉన్నాడు')
   })

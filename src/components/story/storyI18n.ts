@@ -8,6 +8,8 @@ export type StoryCopy = {
   beginWithA: string
   scrollCue: string
   couple1Labels: Record<'talk' | 'look' | 'fall' | 'catch' | 'eat' | 'give' | 'throw', string>
+  couple1AdjLabels: Record<'ripe' | 'sweet' | 'full', string>
+  couple2Labels: Record<'stand' | 'ask' | 'praise' | 'sit' | 'smile' | 'adj-happy' | 'adj-calm' | 'adj-joyful', string>
   womanStands: string
   womanAsks: string
   manSits: string
@@ -33,6 +35,7 @@ export type StoryCopy = {
   faq2Q: string
   faq2A: string
   personSingle: string
+  thenLabel: string
 }
 
 export const STORY_COPY: Record<Lang, StoryCopy> = {
@@ -50,11 +53,26 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
       give: 'give',
       throw: 'throw',
     },
+    couple1AdjLabels: {
+      ripe: 'ripe',
+      sweet: 'sweet',
+      full: 'satisfied',
+    },
+    couple2Labels: {
+      stand: 'stand',
+      ask: 'ask',
+      praise: 'compliment',
+      sit: 'sit',
+      smile: 'smile',
+      'adj-happy': 'happy',
+      'adj-calm': 'calm',
+      'adj-joyful': 'joyful',
+    },
     womanStands: 'Woman · stands',
     womanAsks: 'Woman · asks',
     manSits: 'Man · sits',
     bothLaugh: 'Both · laugh',
-    sutrasLine: "Fourteen sounds from Shiva's drum. Panini built his grammar on them.",
+    sutrasLine: "This is where the journey of the language began — fourteen sounds from Shiva's drum, on which Pāṇini built Sanskrit.",
     tapDrum: 'Tap the drum',
     sounding: 'Sounding…',
     tapAgain: 'Tap again',
@@ -75,12 +93,13 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
     faq2Q: 'I know no Sanskrit. Can I start?',
     faq2A: 'Yes. Begin from zero.',
     personSingle: 'I',
+    thenLabel: 'Then',
   },
   te: {
     heroTitle: 'రోజువారీ మాటల్లోనే సంస్కృతం.',
     heroSub: 'పండు రాలడం నుంచి ఉదయం పలకరింపు వరకు — సంస్కృతాన్ని రోజూ మాట్లాడండి.',
-    beginWithA: 'अ తో మొదలుపెట్టండి',
-    scrollCue: 'చూడడానికి కిందికి స్క్రోల్ చేయండి',
+    beginWithA: 'अ తో మొదలెట్టండి',
+    scrollCue: 'కిందికి స్క్రోల్ చేయండి',
     couple1Labels: {
       talk: 'మాట్లాడు',
       look: 'చూడు',
@@ -90,11 +109,26 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
       give: 'ఇవ్వు',
       throw: 'విసురు',
     },
+    couple1AdjLabels: {
+      ripe: 'పండిన',
+      sweet: 'తియ్యని',
+      full: 'తృప్తి',
+    },
+    couple2Labels: {
+      stand: 'నిలబడు',
+      ask: 'అడుగు',
+      praise: 'మెచ్చుకో',
+      sit: 'కూర్చో',
+      smile: 'నవ్వు',
+      'adj-happy': 'సంతోషం',
+      'adj-calm': 'శాంతం',
+      'adj-joyful': 'ఆనందం',
+    },
     womanStands: 'ఆమె · నిలబడింది',
     womanAsks: 'ఆమె · అడుగుతోంది',
     manSits: 'అతను · కూర్చున్నాడు',
     bothLaugh: 'ఇద్దరూ · నవ్వుతున్నారు',
-    sutrasLine: 'శివుని డమరుకం నుంచి వచ్చిన పద్నాలుగు ధ్వనులు. పాణిని వ్యాకరణానికి ఇవే పునాది.',
+    sutrasLine: 'భాష ప్రయాణం మొదలైంది ఇక్కడే — శివుడి డమరుకం నుంచి 14 ధ్వనులు, వీటిపైనే పాణిని సంస్కృతాన్ని నిర్మించారు.',
     tapDrum: 'డమరుకం మోగించండి',
     sounding: 'మోగుతోంది…',
     tapAgain: 'మళ్ళీ మోగించండి',
@@ -102,25 +136,26 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
     adjHappy: 'విశేషణం · ఆనందం',
     adjCalm: 'విశేషణం · శాంతం',
     learnEyebrow: 'నేర్చుకోండి',
-    learnTitle: 'సున్నా నుంచి మొదలుపెట్టండి',
-    learnBody: 'మొదటి వాక్యం నుంచి రోజువారీ సంభాషణ వరకు ముప్పై చిన్న అడుగులు.',
-    learnCta: 'సున్నా నుంచి మొదలుపెట్టండి →',
+    learnTitle: 'సున్నా నుంచి నేర్చుకోండి',
+    learnBody: 'మొదటి వాక్యం నుంచి రోజువారీ మాటల వరకు 30 చిన్న అడుగులు.',
+    learnCta: 'మొదలుపెట్టండి →',
     practiseEyebrow: 'సాధన',
-    practisePrompt: '"నువ్వు తింటావు" కు సరైన చివరి భాగం ఎంచుకోండి:',
+    practisePrompt: '"నువ్వు తింటావు" కి సరైన పదం ఎంచుకోండి:',
     practiseCorrect: 'సరైనది — tvaṃ khādasi (त्वम् खादसि) = నువ్వు తింటావు.',
     practiseWrongI: 'కాదు — -āmi అంటే నేను (aham). -asi ప్రయత్నించండి.',
     practiseWrongHe: 'కాదు — -ati అంటే అతను/ఆమె (saḥ/sā). -asi ప్రయత్నించండి.',
     faq1Q: 'దేవనాగరి చదవడం రావాలా?',
     faq1A: 'అవసరం లేదు. నేర్చుకుంటే మంచిది, ఇక్కడే నేర్చుకోవచ్చు.',
     faq2Q: 'నాకు సంస్కృతం అస్సలు రాదు. మొదలుపెట్టవచ్చా?',
-    faq2A: 'తప్పకుండా. సున్నా నుంచి మొదలుపెట్టండి.',
+    faq2A: 'తప్పకుండా. సున్నా నుంచి మొదలెట్టొచ్చు.',
     personSingle: 'నేను',
+    thenLabel: 'తర్వాత',
   },
   kn: {
-    heroTitle: 'ನಿತ್ಯದ ಮಾತುಗಳಲ್ಲಿ ಸಂಸ್ಕೃತ.',
-    heroSub: 'ಬೀಳುವ ಮಾವಿನಿಂದ ಮುಂಜಾನೆಯ ನಮಸ್ಕಾರದವರೆಗೆ — ದಿನನಿತ್ಯ ಭಾಷೆಯನ್ನು ಬದುಕಿ.',
+    heroTitle: 'ದಿನನಿತ್ಯದ ಮಾತಲ್ಲಿ ಸಂಸ್ಕೃತ.',
+    heroSub: 'ಬೀಳುವ ಮಾವಿನಿಂದ ಬೆಳಗಿನ ನಮಸ್ಕಾರದವರೆಗೆ — ಪ್ರತಿದಿನ ಸಂಸ್ಕೃತ ಮಾತಾಡಿ.',
     beginWithA: 'अ ಇಂದ ಶುರುಮಾಡಿ',
-    scrollCue: 'ನೋಡಲು ಕೆಳಗೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ',
+    scrollCue: 'ಕೆಳಗೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ',
     couple1Labels: {
       talk: 'ಮಾತಾಡು',
       look: 'ನೋಡು',
@@ -130,11 +165,26 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
       give: 'ಕೊಡು',
       throw: 'ಎಸೆ',
     },
+    couple1AdjLabels: {
+      ripe: 'ಹಣ್ಣಾದ',
+      sweet: 'ಸಿಹಿ',
+      full: 'ತೃಪ್ತಿ',
+    },
+    couple2Labels: {
+      stand: 'ನಿಲ್ಲು',
+      ask: 'ಕೇಳು',
+      praise: 'ಹೊಗಳು',
+      sit: 'ಕೂರು',
+      smile: 'ನಗು',
+      'adj-happy': 'ಸಂತೋಷ',
+      'adj-calm': 'ಶಾಂತ',
+      'adj-joyful': 'ಖುಷಿ',
+    },
     womanStands: 'ಅವಳು · ನಿಂತಿದ್ದಾಳೆ',
     womanAsks: 'ಅವಳು · ಕೇಳುತ್ತಿದ್ದಾಳೆ',
     manSits: 'ಅವನು · ಕುಳಿತಿದ್ದಾನೆ',
     bothLaugh: 'ಇಬ್ಬರೂ · ನಗುತ್ತಿದ್ದಾರೆ',
-    sutrasLine: 'ಶಿವನ ಡಮರುಗದಿಂದ ಬಂದ ಹದಿನಾಲ್ಕು ಧ್ವನಿಗಳು. ಪಾಣಿನಿ ತನ್ನ ವ್ಯಾಕರಣವನ್ನು ಇವುಗಳ ಮೇಲೆಯೇ ಕಟ್ಟಿದನು.',
+    sutrasLine: 'ಭಾಷೆಯ ಪಯಣ ಶುರುವಾಗಿದ್ದು ಇಲ್ಲೇ — ಶಿವನ ಡಮರುಗದಿಂದ 14 ಸದ್ದುಗಳು, ಇವುಗಳ ಮೇಲೆಯೇ ಪಾಣಿನಿ ಸಂಸ್ಕೃತವನ್ನು ಕಟ್ಟಿದರು.',
     tapDrum: 'ಡಮರುಗ ಬಾರಿಸಿ',
     sounding: 'ಧ್ವನಿಸುತ್ತಿದೆ…',
     tapAgain: 'ಮತ್ತೆ ಬಾರಿಸಿ',
@@ -143,10 +193,10 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
     adjCalm: 'ವಿಶೇಷಣ · ಶಾಂತ',
     learnEyebrow: 'ಕಲಿಯಿರಿ',
     learnTitle: 'ಸೊನ್ನೆಯಿಂದ ಶುರುಮಾಡಿ',
-    learnBody: 'ಮೊದಲ ವಾಕ್ಯದಿಂದ ನಿತ್ಯದ ಸಂಭಾಷಣೆಯವರೆಗೆ ಮೂವತ್ತು ಚಿಕ್ಕ ಹೆಜ್ಜೆಗಳು.',
-    learnCta: 'ಸೊನ್ನೆಯಿಂದ ಶುರುಮಾಡಿ →',
+    learnBody: 'ಮೊದಲ ಮಾತಿನಿಂದ ದಿನನಿತ್ಯದ ಮಾತುಕತೆಯವರೆಗೆ 30 ಚಿಕ್ಕ ಹೆಜ್ಜೆಗಳು.',
+    learnCta: 'ಶುರುಮಾಡಿ →',
     practiseEyebrow: 'ಅಭ್ಯಾಸ',
-    practisePrompt: '"ನೀನು ತಿನ್ನುತ್ತೀಯಾ" ಗೆ ಸರಿಯಾದ ಕೊನೆಯನ್ನು ಆರಿಸಿ:',
+    practisePrompt: '"ನೀನು ತಿನ್ನುತ್ತೀಯಾ" ಗೆ ಸರಿಯಾದದ್ದನ್ನು ಆರಿಸಿ:',
     practiseCorrect: 'ಸರಿ — tvaṃ khādasi (त्वम् खादसि) = ನೀನು ತಿನ್ನುತ್ತೀಯಾ.',
     practiseWrongI: 'ಅಲ್ಲ — -āmi ಎಂದರೆ ನಾನು (aham). -asi ಪ್ರಯತ್ನಿಸಿ.',
     practiseWrongHe: 'ಅಲ್ಲ — -ati ಎಂದರೆ ಅವನು/ಅವಳು (saḥ/sā). -asi ಪ್ರಯತ್ನಿಸಿ.',
@@ -155,12 +205,13 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
     faq2Q: 'ನನಗೆ ಸಂಸ್ಕೃತವೇ ಬರುವುದಿಲ್ಲ. ಶುರು ಮಾಡಬಹುದೇ?',
     faq2A: 'ಹೌದು. ಸೊನ್ನೆಯಿಂದ ಶುರುಮಾಡಿ.',
     personSingle: 'ನಾನು',
+    thenLabel: 'ಆಗ',
   },
   ta: {
     heroTitle: 'அன்றாடப் பேச்சில் சமஸ்கிருதம்.',
-    heroSub: 'விழும் மாம்பழம் முதல் காலை வணக்கம் வரை — தினமும் மொழியை வாழுங்கள்.',
+    heroSub: 'விழும் மாம்பழம் முதல் காலை வணக்கம் வரை — தினமும் பேசிப் பழகுங்கள்.',
     beginWithA: 'अ-வில் தொடங்குங்கள்',
-    scrollCue: 'பார்க்க கீழே உருட்டவும்',
+    scrollCue: 'கீழே ஸ்க்ரோல் செய்யுங்கள்',
     couple1Labels: {
       talk: 'பேசு',
       look: 'பார்',
@@ -170,31 +221,47 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
       give: 'கொடு',
       throw: 'வீசு',
     },
+    couple1AdjLabels: {
+      ripe: 'பழுத்த',
+      sweet: 'இனிப்பு',
+      full: 'திருப்தி',
+    },
+    couple2Labels: {
+      stand: 'நில்',
+      ask: 'கேள்',
+      praise: 'பாராட்டு',
+      sit: 'உட்கார்',
+      smile: 'சிரி',
+      'adj-happy': 'மகிழ்ச்சி',
+      'adj-calm': 'அமைதி',
+      'adj-joyful': 'உவகை',
+    },
     womanStands: 'அவள் · நிற்கிறாள்',
     womanAsks: 'அவள் · கேட்கிறாள்',
-    manSits: 'அவன் · அமர்ந்திருக்கிறான்',
+    manSits: 'அவன் · அமர்கிறான்',
     bothLaugh: 'இருவரும் · சிரிக்கிறார்கள்',
-    sutrasLine: 'சிவனின் உடுக்கையிலிருந்து வந்த பதினான்கு ஒலிகள். பாணினி தன் இலக்கணத்தை இவற்றின் மேல் கட்டினார்.',
+    sutrasLine: 'மொழியின் பயணம் தொடங்கியது இங்கேதான் — சிவனின் உடுக்கையிலிருந்து 14 ஒலிகள், இவற்றின் மேல்தான் பாணினி சமஸ்கிருதத்தை அமைத்தார்.',
     tapDrum: 'உடுக்கையைத் தட்டுங்கள்',
     sounding: 'ஒலிக்கிறது…',
     tapAgain: 'மீண்டும் தட்டுங்கள்',
-    skip: 'தாவிச் செல்லவும்',
+    skip: 'தவிர்',
     adjHappy: 'பெயரடை · மகிழ்ச்சி',
     adjCalm: 'பெயரடை · அமைதி',
     learnEyebrow: 'கற்க',
-    learnTitle: 'பூஜ்ஜியத்திலிருந்து தொடங்குங்கள்',
-    learnBody: 'முதல் வாக்கியத்திலிருந்து அன்றாட உரையாடல் வரை முப்பது சிறிய படிகள்.',
-    learnCta: 'பூஜ்ஜியத்திலிருந்து தொடங்குங்கள் →',
+    learnTitle: 'முதலிலிருந்து தொடங்குங்கள்',
+    learnBody: 'முதல் வாக்கியத்திலிருந்து அன்றாடப் பேச்சு வரை 30 எளிய படிகள்.',
+    learnCta: 'தொடங்குங்கள் →',
     practiseEyebrow: 'பயிற்சி',
-    practisePrompt: '"நீ சாப்பிடுகிறாய்" என்பதற்கான சரியான முடிவைத் தேர்ந்தெடுக்கவும்:',
+    practisePrompt: '"நீ சாப்பிடுகிறாய்" — சரியான முடிவைத் தேர்ந்தெடு:',
     practiseCorrect: 'சரி — tvaṃ khādasi (त्वम् खादसि) = நீ சாப்பிடுகிறாய்.',
     practiseWrongI: 'இல்லை — -āmi என்பது நான் (aham). -asi முயற்சி செய்யுங்கள்.',
     practiseWrongHe: 'இல்லை — -ati என்பது அவன்/அவள் (saḥ/sā). -asi முயற்சி செய்யுங்கள்.',
     faq1Q: 'தேவநாகரி படிக்கத் தெரிய வேண்டுமா?',
     faq1A: 'தேவையில்லை. கற்றுக்கொள்வது நல்லது, இங்கேயே கற்றுக்கொள்ளலாம்.',
     faq2Q: 'எனக்கு சமஸ்கிருதம் சுத்தமாகத் தெரியாது. தொடங்கலாமா?',
-    faq2A: 'ஆம். பூஜ்ஜியத்திலிருந்து தொடங்குங்கள்.',
+    faq2A: 'ஆம். முதலிலிருந்து தொடங்கலாம்.',
     personSingle: 'நான்',
+    thenLabel: 'பின்',
   },
 }
 
@@ -255,7 +322,7 @@ const TE_VERBS: Record<Exclude<StoryVerbKey, 'pat'>, IndicVerbStems> = {
   kship: { past: 'విసిరా', pres: 'విసురుతు', fut: 'విసురుతా', pres3sf: 'విసురుతోంది', fut3sf: 'విసురుతుంది' },
 }
 
-const KN_PAST_END = ['ೆನು', 'ೆವು', 'ೆ', 'ಿರಿ', 'ನು', 'ಳು', 'ರು'] as const
+const KN_PAST_END = ['ೆ', 'ೆವು', 'ೆ', 'ಿರಿ', 'ನು', 'ಳು', 'ರು'] as const
 const KN_PRES_END = ['ೇನೆ', 'ೇವೆ', 'ೀಯಾ', 'ೀರಿ', 'ಾನೆ', 'ಾಳೆ', 'ಾರೆ'] as const
 const KN_VERBS: Record<Exclude<StoryVerbKey, 'pat'>, IndicVerbStems> = {
   khad: { past: 'ತಿಂದ', pres: 'ತಿನ್ನುತ್ತ', fut: 'ತಿನ್ನುವ' },
@@ -325,27 +392,37 @@ function conjugateIndicVerb(lang: Exclude<Lang, 'en'>, verbKey: Exclude<StoryVer
 
 export function localizedAdjGloss(
   lang: Lang,
-  adjKey: 'happy' | 'calm',
+  adjKey: 'happy' | 'calm' | 'joyful' | 'ripe' | 'sweet' | 'full',
   per: StoryPerson,
   num: Num,
   gen: Gender,
   when: StoryWhen,
 ): string {
+  const isMango = adjKey === 'ripe' || adjKey === 'sweet'
   if (lang === 'en') {
-    const subj = PRONOUN_GLOSS.en[per][gen][num]
+    const subj = isMango ? MANGO_GLOSS.en[num] : PRONOUN_GLOSS.en[per][gen][num]
     const cop =
       when === 'lan'
-        ? (per === 'u' || per === 'p') && num === 0 ? 'was' : 'were'
+        ? isMango ? (num === 0 ? 'was' : 'were') : (per === 'u' || per === 'p') && num === 0 ? 'was' : 'were'
         : when === 'lrt'
           ? 'will be'
-          : per === 'u' && num === 0 ? 'am' : per === 'p' && num === 0 ? 'is' : 'are'
-    const line = `${subj} ${cop} ${adjKey}`
+          : isMango ? (num === 0 ? 'is' : 'are') : per === 'u' && num === 0 ? 'am' : per === 'p' && num === 0 ? 'is' : 'are'
+    const word = adjKey === 'full' ? 'satisfied' : adjKey
+    const line = `${subj} ${cop} ${word}`
     return line.charAt(0).toUpperCase() + line.slice(1)
   }
   const slot = personSlot(per, num, gen)
-  const pWord = PRONOUN_GLOSS[lang][per][gen][num]
+  const pWord = isMango ? MANGO_GLOSS[lang][num] : PRONOUN_GLOSS[lang][per][gen][num]
   if (lang === 'te') {
-    const adj = adjKey === 'happy' ? 'సంతోషంగా' : 'శాంతంగా'
+    if (isMango) {
+      if (adjKey === 'ripe') {
+        const w = when === 'lan' ? (num === 0 ? 'పండింది' : 'పండాయి') : when === 'lrt' ? (num === 0 ? 'పండుతుంది' : 'పండుతాయి') : num === 0 ? 'పండింది' : 'పండాయి'
+        return `${pWord} ${w}`
+      }
+      const cop = when === 'lan' ? (num === 0 ? 'ఉంది' : 'ఉన్నాయి') : when === 'lrt' ? (num === 0 ? 'ఉంటుంది' : 'ఉంటాయి') : num === 0 ? 'ఉంది' : 'ఉన్నాయి'
+      return `${pWord} తియ్యగా ${cop}`
+    }
+    const adj = adjKey === 'happy' ? 'సంతోషంగా' : adjKey === 'calm' ? 'శాంతంగా' : adjKey === 'joyful' ? 'ఆనందంగా' : 'తృప్తిగా'
     const cop =
       when === 'lan'
         ? `ఉన్నా${TE_PAST_END[slot]}`
@@ -355,7 +432,11 @@ export function localizedAdjGloss(
     return `${pWord} ${adj} ${cop}`
   }
   if (lang === 'kn') {
-    const adj = adjKey === 'happy' ? 'ಸಂತೋಷವಾಗಿ' : 'ಶಾಂತವಾಗಿ'
+    if (isMango) {
+      const adj = adjKey === 'ripe' ? 'ಹಣ್ಣಾಗಿದೆ' : 'ಸಿಹಿಯಾಗಿದೆ'
+      return `${pWord} ${adj}`
+    }
+    const adj = adjKey === 'happy' ? 'ಸಂತೋಷವಾಗಿ' : adjKey === 'calm' ? 'ಶಾಂತವಾಗಿ' : adjKey === 'joyful' ? 'ಖುಷಿಯಾಗಿ' : 'ತೃಪ್ತಿಯಾಗಿ'
     const cop =
       when === 'lan'
         ? `ಇದ್ದ${KN_PAST_END[slot]}`
@@ -364,9 +445,35 @@ export function localizedAdjGloss(
           : `ಇದ್ದ${KN_PRES_END[slot]}`
     return `${pWord} ${adj}${cop}`
   }
-  const adj = adjKey === 'happy' ? 'மகிழ்ச்சியாக' : 'அமைதியாக'
+  if (isMango) {
+    const adj = adjKey === 'ripe' ? 'பழுத்திருக்கிறது' : 'இனிப்பாக இருக்கிறது'
+    return `${pWord} ${adj}`
+  }
+  const adj = adjKey === 'happy' ? 'மகிழ்ச்சியாக' : adjKey === 'calm' ? 'அமைதியாக' : adjKey === 'joyful' ? 'மகிழ்வாக' : 'திருப்தியாக'
   const stem = when === 'lan' ? 'இருந்த' : when === 'lrt' ? 'இருப்ப' : 'இருக்கிற'
   return `${pWord} ${adj} ${stem}${TA_END[slot]}`
+}
+
+function localizedObjectPhrase(lang: Lang, verbKey: StoryVerbKey, per: StoryPerson, gen: Gender): string {
+  if (verbKey === 'da') {
+    if (lang === 'en') return per === 'u' ? 'to you' : per === 'm' ? 'to me' : gen === 'f' ? 'to him' : 'to her'
+    if (lang === 'te') return per === 'u' ? 'నీకు' : per === 'm' ? 'నాకు' : gen === 'f' ? 'అతనికి' : 'ఆమెకు'
+    if (lang === 'kn') return per === 'u' ? 'ನಿನಗೆ' : per === 'm' ? 'ನನಗೆ' : gen === 'f' ? 'ಅವನಿಗೆ' : 'ಅವಳಿಗೆ'
+    return per === 'u' ? 'உனக்கு' : per === 'm' ? 'எனக்கு' : gen === 'f' ? 'அவனுக்கு' : 'அவளுக்கு'
+  }
+  if (verbKey === 'grah' || verbKey === 'khad') {
+    return lang === 'en' ? 'the mango' : lang === 'te' ? 'మామిడి పండును' : lang === 'kn' ? 'ಮಾವಿನ ಹಣ್ಣನ್ನು' : 'மாம்பழத்தை'
+  }
+  if (verbKey === 'kship') {
+    return lang === 'en' ? 'the seed' : lang === 'te' ? 'విత్తనాన్ని' : lang === 'kn' ? 'ಬೀಜವನ್ನು' : 'விதையை'
+  }
+  if (verbKey === 'drish' || verbKey === 'pracch') {
+    if (lang === 'en') return per === 'u' ? 'you' : per === 'm' ? 'me' : gen === 'f' ? 'him' : 'her'
+    if (lang === 'te') return per === 'u' ? 'నిన్ను' : per === 'm' ? 'నన్ను' : gen === 'f' ? 'అతన్ని' : 'ఆమెను'
+    if (lang === 'kn') return per === 'u' ? 'ನಿನ್ನನ್ನು' : per === 'm' ? 'ನನ್ನನ್ನು' : gen === 'f' ? 'ಅವನನ್ನು' : 'ಅವಳನ್ನು'
+    return per === 'u' ? 'உன்னை' : per === 'm' ? 'என்னை' : gen === 'f' ? 'அவனை' : 'அவளை'
+  }
+  return ''
 }
 
 export function localizedStoryGloss(
@@ -388,12 +495,93 @@ export function localizedStoryGloss(
     return `${MANGO_GLOSS[lang][num]} ${vWord}`
   }
   const pWord = PRONOUN_GLOSS[lang][per][gen][num]
+  const objWord = localizedObjectPhrase(lang, verbKey, per, gen)
   if (lang === 'en') {
     const v = VERB_GLOSS_EN[verbKey]
     const vWord = when === 'lan' ? v[0] : when === 'lrt' ? v[3] : per === 'p' && num === 0 ? v[2] : v[1]
-    const line = `${pWord} ${vWord}`
+    const line = objWord
+      ? verbKey === 'da'
+        ? `${pWord} ${vWord} ${objWord}`
+        : verbKey === 'drish'
+          ? `${pWord} ${vWord} at ${objWord}`
+          : `${pWord} ${vWord} ${objWord}`
+      : `${pWord} ${vWord}`
     return line.charAt(0).toUpperCase() + line.slice(1)
   }
   const vWord = conjugateIndicVerb(lang, verbKey, personSlot(per, num, gen), when)
+  return objWord ? `${pWord} ${objWord} ${vWord}` : `${pWord} ${vWord}`
+}
+
+export function localizedPairedGloss(
+  lang: Lang,
+  partnerVerb: 'drish' | 'grah' | 'shru' | 'uttar' | 'has' | 'praise_main',
+  partnerGen: Gender,
+  when: StoryWhen,
+  per: StoryPerson = 'p',
+  num: Num = 0,
+): string {
+  if (partnerVerb === 'praise_main') {
+    const pWord = PRONOUN_GLOSS[lang][per][partnerGen][num]
+    const obj =
+      lang === 'en'
+        ? per === 'u' ? 'you' : per === 'm' ? 'me' : partnerGen === 'f' ? 'him' : 'her'
+        : lang === 'te'
+          ? per === 'u' ? 'నిన్ను' : per === 'm' ? 'నన్ను' : partnerGen === 'f' ? 'అతన్ని' : 'ఆమెను'
+          : lang === 'kn'
+            ? per === 'u' ? 'ನಿನ್ನನ್ನು' : per === 'm' ? 'ನನ್ನನ್ನು' : partnerGen === 'f' ? 'ಅವನನ್ನು' : 'ಅವಳನ್ನು'
+            : per === 'u' ? 'உன்னை' : per === 'm' ? 'என்னை' : partnerGen === 'f' ? 'அவனை' : 'அவளை'
+    if (lang === 'en') {
+      const v = when === 'lan' ? 'complimented' : when === 'lrt' ? 'will compliment' : per === 'p' && num === 0 ? 'compliments' : 'compliment'
+      const line = `${pWord} ${v} ${obj}`
+      return line.charAt(0).toUpperCase() + line.slice(1)
+    }
+    const slot = personSlot(per, num, partnerGen)
+    if (lang === 'te') {
+      const v = when === 'lan' ? `మెచ్చుకున్నా${TE_PAST_END[slot]}` : when === 'lrt' ? (slot === 5 ? 'మెచ్చుకుంటుంది' : `మెచ్చుకుంటా${TE_FUT_END[slot]}`) : slot === 5 ? 'మెచ్చుకుంటోంది' : `మెచ్చుకుంటు${TE_PRES_END[slot]}`
+      return `${pWord} ${obj} ${v}`
+    }
+    if (lang === 'kn') {
+      const v = when === 'lan' ? `ಹೊಗಳಿದ${KN_PAST_END[slot]}` : when === 'lrt' ? `ಹೊಗಳುವ${KN_PAST_END[slot]}` : `ಹೊಗಳುತ್ತ${KN_PRES_END[slot]}`
+      return `${pWord} ${obj} ${v}`
+    }
+    const stem = when === 'lan' ? 'பாராட்டின' : when === 'lrt' ? 'பாராட்டுவ' : 'பாராட்டுகிற'
+    return `${pWord} ${obj} ${stem}${TA_END[slot]}`
+  }
+
+  const pWord = PRONOUN_GLOSS[lang].p[partnerGen][0]
+  if (lang === 'en') {
+    const map: Record<'drish' | 'grah' | 'shru' | 'uttar' | 'has', [string, string, string]> = {
+      drish: ['watched', 'watches', 'will watch'],
+      grah: ['took', 'takes', 'will take'],
+      shru: ['listened', 'listens', 'will listen'],
+      uttar: ['replied', 'replies', 'will reply'],
+      has: ['smiled', 'smiles', 'will smile'],
+    }
+    const v = map[partnerVerb]
+    const vWord = when === 'lan' ? v[0] : when === 'lrt' ? v[2] : v[1]
+    return `${pWord} ${vWord}`
+  }
+  if (partnerVerb === 'shru' || partnerVerb === 'uttar') {
+    if (lang === 'te') {
+      const w =
+        partnerVerb === 'shru'
+          ? when === 'lan' ? (partnerGen === 'f' ? 'విన్నది' : 'విన్నాడు') : when === 'lrt' ? (partnerGen === 'f' ? 'వింటుంది' : 'వింటాడు') : partnerGen === 'f' ? 'వింటోంది' : 'వింటున్నాడు'
+          : when === 'lan' ? (partnerGen === 'f' ? 'చెప్పింది' : 'చెప్పాడు') : when === 'lrt' ? (partnerGen === 'f' ? 'చెబుతుంది' : 'చెబుతాడు') : partnerGen === 'f' ? 'చెబుతోంది' : 'చెబుతున్నాడు'
+      return `${pWord} ${w}`
+    }
+    if (lang === 'kn') {
+      const w =
+        partnerVerb === 'shru'
+          ? when === 'lan' ? (partnerGen === 'f' ? 'ಆಲಿಸಿದಳು' : 'ಆಲಿಸಿದನು') : when === 'lrt' ? (partnerGen === 'f' ? 'ಆಲಿಸುವಳು' : 'ಆಲಿಸುವನು') : partnerGen === 'f' ? 'ಆಲಿಸುತ್ತಾಳೆ' : 'ಆಲಿಸುತ್ತಾನೆ'
+          : when === 'lan' ? (partnerGen === 'f' ? 'ಉತ್ತರಿಸಿದಳು' : 'ಉತ್ತರಿಸಿದನು') : when === 'lrt' ? (partnerGen === 'f' ? 'ಉತ್ತರಿಸುವಳು' : 'ಉತ್ತರಿಸುವನು') : partnerGen === 'f' ? 'ಉತ್ತರಿಸುತ್ತಾಳೆ' : 'ಉತ್ತರಿಸುತ್ತಾನೆ'
+      return `${pWord} ${w}`
+    }
+    const stem =
+      partnerVerb === 'shru'
+        ? when === 'lan' ? 'கேட்ட' : when === 'lrt' ? 'கேட்ப' : 'கேட்கிற'
+        : when === 'lan' ? 'பதிலளித்த' : when === 'lrt' ? 'பதிலளிப்ப' : 'பதிலளிக்கிற'
+    return `${pWord} ${stem}${partnerGen === 'f' ? 'ாள்' : 'ான்'}`
+  }
+  const vWord = conjugateIndicVerb(lang, partnerVerb, personSlot('p', 0, partnerGen), when)
   return `${pWord} ${vWord}`
 }
