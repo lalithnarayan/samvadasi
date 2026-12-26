@@ -1,6 +1,9 @@
-import type { Gender, Num } from '@/lib/grammar'
+import { viewingScene, viewedGender, finiteRoles } from './storyRoles'
+import { toScript, type Num } from '@/lib/grammar'
 import type { Lang } from '@/lib/i18n'
-import type { StoryPerson, StoryVerbKey, StoryWhen } from './storyData'
+import type { ConvModeSelection, StoryGender, StoryPerson, StoryVerbKey, StoryWhen } from './storyData'
+import { MANGO_GLOSS, PRONOUN_GLOSS, conjugateIndicVerb, indicAdjGloss, indicPraiseGloss, indicStoryGloss } from './storyIndic'
+import { KRDANTA_LIST, suffixFor, joinWithAnusvara } from './storyKrdanta'
 
 export type StoryCopy = {
   heroTitle: string
@@ -196,8 +199,8 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
     learnBody: 'ಮೊದಲ ಮಾತಿನಿಂದ ದಿನನಿತ್ಯದ ಮಾತುಕತೆಯವರೆಗೆ 30 ಚಿಕ್ಕ ಹೆಜ್ಜೆಗಳು.',
     learnCta: 'ಶುರುಮಾಡಿ →',
     practiseEyebrow: 'ಅಭ್ಯಾಸ',
-    practisePrompt: '"ನೀನು ತಿನ್ನುತ್ತೀಯಾ" ಗೆ ಸರಿಯಾದದ್ದನ್ನು ಆರಿಸಿ:',
-    practiseCorrect: 'ಸರಿ — tvaṃ khādasi (त्वम् खादसि) = ನೀನು ತಿನ್ನುತ್ತೀಯಾ.',
+    practisePrompt: '"ನೀನು ತಿನ್ನುತ್ತೀಯೆ" ಗೆ ಸರಿಯಾದದ್ದನ್ನು ಆರಿಸಿ:',
+    practiseCorrect: 'ಸರಿ — tvaṃ khādasi (त्वम् खादसि) = ನೀನು ತಿನ್ನುತ್ತೀಯೆ.',
     practiseWrongI: 'ಅಲ್ಲ — -āmi ಎಂದರೆ ನಾನು (aham). -asi ಪ್ರಯತ್ನಿಸಿ.',
     practiseWrongHe: 'ಅಲ್ಲ — -ati ಎಂದರೆ ಅವನು/ಅವಳು (saḥ/sā). -asi ಪ್ರಯತ್ನಿಸಿ.',
     faq1Q: 'ದೇವನಾಗರಿ ಓದಲು ಬರಬೇಕೇ?',
@@ -265,129 +268,440 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
   },
 }
 
-const PRONOUN_GLOSS: Record<Lang, Record<StoryPerson, Record<Gender, [string, string, string]>>> = {
-  en: {
-    u: { m: ['I', 'we two', 'we'], f: ['I', 'we two', 'we'] },
-    m: { m: ['you', 'you two', 'you all'], f: ['you', 'you two', 'you all'] },
-    p: { m: ['he', 'they two', 'they'], f: ['she', 'they two', 'they'] },
-  },
-  te: {
-    u: { m: ['నేను', 'మేమిద్దరం', 'మేము'], f: ['నేను', 'మేమిద్దరం', 'మేము'] },
-    m: { m: ['నువ్వు', 'మీరిద్దరు', 'మీరు'], f: ['నువ్వు', 'మీరిద్దరు', 'మీరు'] },
-    p: { m: ['అతను', 'వారిద్దరు', 'వారు'], f: ['ఆమె', 'వారిద్దరు', 'వారు'] },
-  },
-  kn: {
-    u: { m: ['ನಾನು', 'ನಾವಿಬ್ಬರು', 'ನಾವು'], f: ['ನಾನು', 'ನಾವಿಬ್ಬರು', 'ನಾವು'] },
-    m: { m: ['ನೀನು', 'ನೀವಿಬ್ಬರು', 'ನೀವು'], f: ['ನೀನು', 'ನೀವಿಬ್ಬರು', 'ನೀವು'] },
-    p: { m: ['ಅವನು', 'ಅವರಿಬ್ಬರು', 'ಅವರು'], f: ['ಅವಳು', 'ಅವರಿಬ್ಬರು', 'ಅವರು'] },
-  },
-  ta: {
-    u: { m: ['நான்', 'நாம் இருவர்', 'நாம்'], f: ['நான்', 'நாம் இருவர்', 'நாம்'] },
-    m: { m: ['நீ', 'நீங்கள் இருவர்', 'நீங்கள்'], f: ['நீ', 'நீங்கள் இருவர்', 'நீங்கள்'] },
-    p: { m: ['அவன்', 'அவர்கள் இருவர்', 'அவர்கள்'], f: ['அவள்', 'அவர்கள் இருவர்', 'அவர்கள்'] },
-  },
+// [past, present-non3sg, present-3sg, future, base-infinitive]
+const VERB_GLOSS_EN: Record<StoryVerbKey, [string, string, string, string, string]> = {
+  khad: ['ate', 'eat', 'eats', 'will eat', 'eat'],
+  pat: ['fell', 'fall', 'falls', 'will fall', 'fall'],
+  stha: ['stood', 'stand', 'stands', 'will stand', 'stand'],
+  pracch: ['asked', 'ask', 'asks', 'will ask', 'ask'],
+  upavish: ['sat', 'sit', 'sits', 'will sit', 'sit'],
+  has: ['laughed', 'laugh', 'laughs', 'will laugh', 'laugh'],
+  da: ['gave', 'give', 'gives', 'will give', 'give'],
+  grah: ['caught', 'catch', 'catches', 'will catch', 'catch'],
+  vad: ['talked', 'talk', 'talks', 'will talk', 'talk'],
+  drish: ['looked', 'look', 'looks', 'will look', 'look'],
+  kship: ['threw', 'throw', 'throws', 'will throw', 'throw'],
 }
 
-const MANGO_GLOSS: Record<Lang, [string, string, string]> = {
-  en: ['the mango', 'two mangoes', 'mangoes'],
-  te: ['మామిడి పండు', 'రెండు మామిడి పండ్లు', 'మామిడి పండ్లు'],
-  kn: ['ಮಾವಿನ ಹಣ್ಣು', 'ಎರಡು ಮಾವಿನ ಹಣ್ಣುಗಳು', 'ಮಾವಿನ ಹಣ್ಣುಗಳು'],
-  ta: ['மாம்பழம்', 'இரண்டு மாம்பழங்கள்', 'மாம்பழங்கள்'],
+const PASSIVE_PASTPART_EN: Record<StoryVerbKey, string> = {
+  khad: 'eaten',
+  pat: 'fallen',
+  stha: 'stood',
+  pracch: 'asked',
+  upavish: 'sat',
+  has: 'laughed',
+  da: 'given',
+  grah: 'caught',
+  vad: 'spoken',
+  drish: 'seen',
+  kship: 'thrown',
 }
 
-// 0: 1s (I), 1: 1p (we), 2: 2s (you), 3: 2p (you all), 4: 3sm (he), 5: 3sf (she), 6: 3p (they)
-function personSlot(per: StoryPerson, num: Num, gen: Gender): number {
-  if (per === 'u') return num === 0 ? 0 : 1
-  if (per === 'm') return num === 0 ? 2 : 3
-  if (num > 0) return 6
-  return gen === 'm' ? 4 : 5
+const VERB_GERUND_EN: Record<StoryVerbKey, string> = {
+  khad: 'eating',
+  pat: 'falling',
+  stha: 'standing',
+  pracch: 'asking',
+  upavish: 'sitting',
+  has: 'laughing',
+  da: 'giving',
+  grah: 'catching',
+  vad: 'talking',
+  drish: 'looking',
+  kship: 'throwing',
 }
 
-const TE_PAST_END = ['ను', 'ం', 'వు', 'రు', 'డు', 'ది', 'రు'] as const
-const TE_PRES_END = ['న్నాను', 'న్నాం', 'న్నావు', 'న్నారు', 'న్నాడు', 'ంది', 'న్నారు'] as const
-const TE_FUT_END = ['ను', 'ం', 'వు', 'రు', 'డు', 'ంది', 'రు'] as const
-
-type IndicVerbStems = { past: string; pres: string; fut: string; pres3sf?: string; fut3sf?: string }
-
-const TE_VERBS: Record<Exclude<StoryVerbKey, 'pat'>, IndicVerbStems> = {
-  khad: { past: 'తిన్నా', pres: 'తింటు', fut: 'తింటా', pres3sf: 'తింటోంది', fut3sf: 'తింటుంది' },
-  stha: { past: 'నిలబడ్డా', pres: 'నిలబడుతు', fut: 'నిలబడతా', pres3sf: 'నిలబడుతోంది', fut3sf: 'నిలబడుతుంది' },
-  pracch: { past: 'అడిగా', pres: 'అడుగుతు', fut: 'అడుగుతా', pres3sf: 'అడుగుతోంది', fut3sf: 'అడుగుతుంది' },
-  upavish: { past: 'కూర్చున్నా', pres: 'కూర్చుంటు', fut: 'కూర్చుంటా', pres3sf: 'కూర్చుంటోంది', fut3sf: 'కూర్చుంటుంది' },
-  has: { past: 'నవ్వా', pres: 'నవ్వుతు', fut: 'నవ్వుతా', pres3sf: 'నవ్వుతోంది', fut3sf: 'నవ్వుతుంది' },
-  da: { past: 'ఇచ్చా', pres: 'ఇస్తు', fut: 'ఇస్తా', pres3sf: 'ఇస్తోంది', fut3sf: 'ఇస్తుంది' },
-  grah: { past: 'పట్టుకున్నా', pres: 'పట్టుకుంటు', fut: 'పట్టుకుంటా', pres3sf: 'పట్టుకుంటోంది', fut3sf: 'పట్టుకుంటుంది' },
-  vad: { past: 'మాట్లాడా', pres: 'మాట్లాడుతు', fut: 'మాట్లాడతా', pres3sf: 'మాట్లాడుతోంది', fut3sf: 'మాట్లాడుతుంది' },
-  drish: { past: 'చూశా', pres: 'చూస్తు', fut: 'చూస్తా', pres3sf: 'చూస్తోంది', fut3sf: 'చూస్తుంది' },
-  kship: { past: 'విసిరా', pres: 'విసురుతు', fut: 'విసురుతా', pres3sf: 'విసురుతోంది', fut3sf: 'విసురుతుంది' },
+const VERB_AGENT_EN: Record<StoryVerbKey, string> = {
+  khad: 'eater',
+  pat: 'faller',
+  stha: 'stander',
+  pracch: 'asker',
+  upavish: 'sitter',
+  has: 'laugher',
+  da: 'giver',
+  grah: 'catcher',
+  vad: 'speaker',
+  drish: 'seer',
+  kship: 'thrower',
 }
 
-const KN_PAST_END = ['ೆ', 'ೆವು', 'ೆ', 'ಿರಿ', 'ನು', 'ಳು', 'ರು'] as const
-const KN_PRES_END = ['ೇನೆ', 'ೇವೆ', 'ೀಯಾ', 'ೀರಿ', 'ಾನೆ', 'ಾಳೆ', 'ಾರೆ'] as const
-const KN_VERBS: Record<Exclude<StoryVerbKey, 'pat'>, IndicVerbStems> = {
-  khad: { past: 'ತಿಂದ', pres: 'ತಿನ್ನುತ್ತ', fut: 'ತಿನ್ನುವ' },
-  stha: { past: 'ನಿಂತ', pres: 'ನಿಲ್ಲುತ್ತ', fut: 'ನಿಲ್ಲುವ' },
-  pracch: { past: 'ಕೇಳಿದ', pres: 'ಕೇಳುತ್ತ', fut: 'ಕೇಳುವ' },
-  upavish: { past: 'ಕುಳಿತ', pres: 'ಕೂರುತ್ತ', fut: 'ಕೂರುವ' },
-  has: { past: 'ನಕ್ಕ', pres: 'ನಗುತ್ತ', fut: 'ನಗುವ' },
-  da: { past: 'ಕೊಟ್ಟ', pres: 'ಕೊಡುತ್ತ', fut: 'ಕೊಡುವ' },
-  grah: { past: 'ಹಿಡಿದ', pres: 'ಹಿಡಿಯುತ್ತ', fut: 'ಹಿಡಿಯುವ' },
-  vad: { past: 'ಮಾತಾಡಿದ', pres: 'ಮಾತಾಡುತ್ತ', fut: 'ಮಾತಾಡುವ' },
-  drish: { past: 'ನೋಡಿದ', pres: 'ನೋಡುತ್ತ', fut: 'ನೋಡುವ' },
-  kship: { past: 'ಎಸೆದ', pres: 'ಎಸೆಯುತ್ತ', fut: 'ಎಸೆಯುವ' },
+const GEN_LABEL_EN: Record<StoryGender, string> = {
+  m: 'masculine',
+  f: 'feminine',
+  n: 'neuter',
 }
 
-const TA_END = ['ேன்', 'ோம்', 'ாய்', 'ீர்கள்', 'ான்', 'ாள்', 'ார்கள்'] as const
-const TA_VERBS: Record<Exclude<StoryVerbKey, 'pat'>, IndicVerbStems> = {
-  khad: { past: 'சாப்பிட்ட', pres: 'சாப்பிடுகிற', fut: 'சாப்பிடுவ' },
-  stha: { past: 'நின்ற', pres: 'நிற்கிற', fut: 'நிற்ப' },
-  pracch: { past: 'கேட்ட', pres: 'கேட்கிற', fut: 'கேட்ப' },
-  upavish: { past: 'அமர்ந்த', pres: 'அமர்கிற', fut: 'அமர்வ' },
-  has: { past: 'சிரித்த', pres: 'சிரிக்கிற', fut: 'சிரிப்ப' },
-  da: { past: 'கொடுத்த', pres: 'கொடுக்கிற', fut: 'கொடுப்ப' },
-  grah: { past: 'பிடித்த', pres: 'பிடிக்கிற', fut: 'பிடிப்ப' },
-  vad: { past: 'பேசின', pres: 'பேசுகிற', fut: 'பேசுவ' },
-  drish: { past: 'பார்த்த', pres: 'பார்க்கிற', fut: 'பார்ப்ப' },
-  kship: { past: 'வீசின', pres: 'வீசுகிற', fut: 'வீசுவ' },
+export type ConvExampleTip = {
+  title: string
+  rule: string
+  exampleSa: string
+  exampleGloss: string
 }
 
-const PAT_LOC: Record<Exclude<Lang, 'en'>, { sg: [string, string, string]; pl: [string, string, string] }> = {
-  te: { sg: ['పడింది', 'పడుతోంది', 'పడుతుంది'], pl: ['పడ్డాయి', 'పడుతున్నాయి', 'పడతాయి'] },
-  kn: { sg: ['ಬಿತ್ತು', 'ಬೀಳುತ್ತಿದೆ', 'ಬೀಳುತ್ತದೆ'], pl: ['ಬಿದ್ದವು', 'ಬೀಳುತ್ತಿವೆ', 'ಬೀಳುತ್ತವೆ'] },
-  ta: { sg: ['விழுந்தது', 'விழுகிறது', 'விழும்'], pl: ['விழுந்தன', 'விழுகின்றன', 'விழும்'] },
-}
-
-// [past, present-non3sg, present-3sg, future]
-const VERB_GLOSS_EN: Record<StoryVerbKey, [string, string, string, string]> = {
-  khad: ['ate', 'eat', 'eats', 'will eat'],
-  pat: ['fell', 'fall', 'falls', 'will fall'],
-  stha: ['stood', 'stand', 'stands', 'will stand'],
-  pracch: ['asked', 'ask', 'asks', 'will ask'],
-  upavish: ['sat', 'sit', 'sits', 'will sit'],
-  has: ['laughed', 'laugh', 'laughs', 'will laugh'],
-  da: ['gave', 'give', 'gives', 'will give'],
-  grah: ['caught', 'catch', 'catches', 'will catch'],
-  vad: ['talked', 'talk', 'talks', 'will talk'],
-  drish: ['looked', 'look', 'looks', 'will look'],
-  kship: ['threw', 'throw', 'throws', 'will throw'],
-}
-
-function conjugateIndicVerb(lang: Exclude<Lang, 'en'>, verbKey: Exclude<StoryVerbKey, 'pat'>, slot: number, when: StoryWhen): string {
-  if (lang === 'te') {
-    const v = TE_VERBS[verbKey]
-    if (when === 'lan') return `${v.past}${TE_PAST_END[slot]}`
-    if (when === 'lrt') return slot === 5 && v.fut3sf ? v.fut3sf : `${v.fut}${TE_FUT_END[slot]}`
-    return slot === 5 && v.pres3sf ? v.pres3sf : `${v.pres}${TE_PRES_END[slot]}`
+/** The example for the chosen construction, joined by the same मोऽनुस्वारः rule as the story sentences. */
+export function convExampleTip(lang: Lang, conv?: ConvModeSelection, root: StoryVerbKey | null = null): ConvExampleTip | null {
+  const scene = root && viewingScene(root, conv)
+  if (scene === 'while') return {
+    title: 'While looking · शतृ', rule: 'The same person looks and laughs. The participle agrees with the viewer in gender and number.',
+    exampleSa: 'अहं तां पश्यन्ती हसामि', exampleGloss: 'I laugh while looking at her (female speaker).',
   }
-  if (lang === 'kn') {
-    const v = KN_VERBS[verbKey]
-    if (when === 'lan') return `${v.past}${KN_PAST_END[slot]}`
-    if (when === 'lrt') return `${v.fut}${KN_PAST_END[slot]}`
-    return `${v.pres}${KN_PRES_END[slot]}`
+  if (conv?.expr === 'after-seeing') {
+    const impersonal = conv.voice === 'bhave'
+    return {
+      title: 'After seeing · क्त्वा',
+      rule: impersonal ? 'The doer takes the instrumental. हस्यते stays singular and दृष्ट्वा stays unchanged.'
+        : 'The same person sees first and then laughs. दृष्ट्वा stays unchanged.',
+      exampleSa: impersonal ? 'मया तां दृष्ट्वा हस्यते' : 'अहं तां दृष्ट्वा हसामि',
+      exampleGloss: 'I laugh after seeing her.',
+    }
   }
-  const v = TA_VERBS[verbKey]
-  const stem = when === 'lan' ? v.past : when === 'lrt' ? v.fut : v.pres
-  return `${stem}${TA_END[slot]}`
+  const tip = rawExampleTip(lang, conv)
+  if (tip && root && conv?.krdanta === 'having-done' && root === 'upavish') {
+    return { title: 'Having done · ल्यप्', rule: 'ल्यप् follows the prefix उप here.', exampleSa: 'सा उपविश्य हसति', exampleGloss: 'Having sat down, she laughs.' }
+  }
+  if (tip && root && conv?.krdanta === 'to-be-done') {
+    const suffix = suffixFor(root, KRDANTA_LIST.find(k => k.id === 'to-be-done')!)
+    if (suffix === 'यत्') return { title: 'To be done · यत्', rule: 'Gerundive of दा.', exampleSa: 'आम्रं देयम्', exampleGloss: 'The mango is to be given.' }
+    if (suffix === 'क्यप्') return { title: 'To be done · क्यप्', rule: 'Gerundive of दृश्.', exampleSa: 'चित्रं दृश्यम्', exampleGloss: 'The picture is to be seen.' }
+  }
+  if (tip && root === 'has' && conv?.krdanta === 'done') {
+    return { title: 'One who laughed · क्त', rule: 'With intransitive हस्, क्त can describe the doer (3.4.72). For a conversational sentence use सा हसितवती.', exampleSa: 'हसिता', exampleGloss: 'One who has laughed (feminine)' }
+  }
+  if (tip && root === 'vad' && conv?.krdanta === 'done') {
+    return { title: 'Spoken · क्त', rule: 'Use क्तवतु for the speaker’s completed action, as in सा उदितवती.', exampleSa: 'उदितम्', exampleGloss: 'What was said' }
+  }
+  if (tip && conv?.family === 'nic' && conv.voice === 'karmani') {
+    tip.rule = 'The instrumental names the causer. The person who acts can be implicit. The same form may also be a basic passive, so context matters.'
+    tip.exampleSa = 'मया आम्रं खाद्यते'
+    tip.exampleGloss = 'I make someone eat the mango.'
+  }
+  if (tip && conv?.family === 'nic' && (root === 'drish' || root === 'pracch')) {
+    tip.exampleSa = conv.voice === 'karmani' ? (root === 'drish' ? 'मया त्वम् आम्रं दर्श्यसे' : 'मया त्वं प्रश्नं प्रच्छ्यसे') : (root === 'drish' ? 'अहं त्वाम् आम्रं दर्शयामि' : 'अहं त्वां प्रश्नं प्रच्छयामि')
+    tip.exampleGloss = root === 'drish' ? 'I show you the mango.' : 'I make someone ask you a question.'
+    tip.rule = root === 'drish' ? 'The person sees the mango. The causer shows it to them.'
+      : 'The person is asked a question. The causer gets someone else to ask it.'
+  }
+  return tip && { ...tip, exampleSa: joinWithAnusvara(tip.exampleSa.split(' ')) }
+}
+
+function rawExampleTip(lang: Lang, conv?: ConvModeSelection): ConvExampleTip | null {
+  if (!conv) return null
+  if (conv.krdanta) {
+    const meta = KRDANTA_LIST.find((x) => x.id === conv.krdanta)
+    if (!meta) return null
+    const rules: Record<typeof meta.id, [string, string, string]> = {
+      doing: ['Active present participle — agrees in gender & number.', 'सा आम्रम् खादन्ती', 'She, eating the mango'],
+      'being-done': ['Passive present participle — agrees with the object.', 'तया आम्रम् खाद्यमानम्', 'The mango being eaten by her'],
+      done: ['Past participle (क्त) — agrees with object (or doer if intransitive).', 'तया आम्रम् खादितम्', 'The mango was eaten by her'],
+      'has-done': ['Active past participle (क्तवतु) — natural spoken past.', 'सा आम्रम् खादितवती', 'She has eaten the mango'],
+      'having-done': ['क्त्वा — “after doing…”.', 'सा खादित्वा हसति', 'Having eaten, she laughs'],
+      'to-do': ['Infinitive (तुमुन्) — “to do…” / purpose.', 'सा आम्रम् खादितुम् इच्छति', 'She wants to eat the mango'],
+      'must-do': ['Gerundive (तव्यत्) — context determines the strength of obligation.', 'तया आम्रम् खादितव्यम्', 'The mango must be eaten by her'],
+      'should-do': ['Gerundive (अनीयर्) — context determines the strength of obligation.', 'तया आम्रम् खादनीयम्', 'The mango must be eaten by her'],
+      'to-be-done': ['Gerundive (ण्यत्) — potential (“to be done”).', 'तया आम्रम् खाद्यम्', 'The mango is to be eaten by her'],
+      'going-to-do': ['Future participle — “about to / going to do”.', 'सा आम्रम् खादिष्यन्ती', 'She, about to eat the mango'],
+      doer: ['Agent noun (तृच्) — “the one who does…”.', 'सा खादित्री', 'She is the eater'],
+      'act-of-doing': ['Action noun (ल्युट्) — neuter “the act of…”.', 'आम्रस्य खादनम्', 'The eating of the mango'],
+    }
+    const [rule, exampleSa, exampleGloss] = rules[meta.id]
+    return {
+      title: `${meta.label} · ${meta.saName}`,
+      rule,
+      exampleSa,
+      exampleGloss,
+    }
+  }
+  if (conv.expr === 'wants') {
+    return {
+      title: 'Wants to do · तुमुन् + इष्',
+      rule: 'Combines तुमुन् (“to do”) with इच्छति (“wants”) — natural everyday Sanskrit.',
+      exampleSa: 'सा आम्रम् खादितुम् इच्छति',
+      exampleGloss:
+        lang === 'te'
+          ? 'ఆమె మామిడి పండు తినాలనుకుంటుంది.'
+          : lang === 'kn'
+            ? 'ಅವಳು ಮಾವಿನ ಹಣ್ಣು ತಿನ್ನಲು ಬಯಸುತ್ತಾಳೆ.'
+            : lang === 'ta'
+              ? 'அவள் மாம்பழம் சாப்பிட விரும்புகிறாள்.'
+              : 'She wants to eat the mango.',
+    }
+  }
+  if (conv.expr === 'can') {
+    return {
+      title: 'Can do · तुमुन् + शक्',
+      rule: 'Combines तुमुन् (“to do”) with शक्नोति (“is able to”).',
+      exampleSa: 'सा आम्रम् खादितुं शक्नोति',
+      exampleGloss:
+        lang === 'te'
+          ? 'ఆమె మామిడి పండు తినగలదు.'
+          : lang === 'kn'
+            ? 'ಅವಳು ಮಾವಿನ ಹಣ್ಣು ತಿನ್ನಬಲ್ಲಳು.'
+            : lang === 'ta'
+              ? 'அவளால் மாம்பழம் சாப்பிட முடியும்.'
+              : 'She can eat the mango.',
+    }
+  }
+  if (conv.expr === 'repeatedly') {
+    return {
+      title: 'Doing repeatedly · पुनः पुनः',
+      rule: 'Uses पुनः पुनः (“again and again”) with a normal verb instead of rare यङ्.',
+      exampleSa: 'सा आम्रम् पुनः पुनः खादति',
+      exampleGloss:
+        lang === 'te'
+          ? 'ఆమె మామిడి పండును మళ్ళీ మళ్ళీ తింటుంది.'
+          : lang === 'kn'
+            ? 'ಅವಳು ಮಾವಿನ ಹಣ್ಣನ್ನು ಮತ್ತೆ ಮತ್ತೆ ತಿನ್ನುತ್ತಾಳೆ.'
+            : lang === 'ta'
+              ? 'அவள் மாம்பழத்தை மீண்டும் மீண்டும் சாப்பிடுகிறாள்.'
+              : 'She eats the mango again and again.',
+    }
+  }
+  if (conv.expr === 'while') {
+    return {
+      title: 'While doing · शतृ',
+      rule: 'Present participle agreeing with the doer, plus the main verb: two actions at once.',
+      exampleSa: 'सा आम्रम् खादन्ती हसति',
+      exampleGloss:
+        lang === 'te'
+          ? 'ఆమె మామిడి పండును తింటూ నవ్వుతుంది.'
+          : lang === 'kn'
+            ? 'ಅವಳು ಮಾವಿನ ಹಣ್ಣನ್ನು ತಿನ್ನುತ್ತಾ ನಗುತ್ತಾಳೆ.'
+            : lang === 'ta'
+              ? 'அவள் மாம்பழத்தைச் சாப்பிட்டுக்கொண்டே சிரிக்கிறாள்.'
+              : 'She laughs while eating the mango.',
+    }
+  }
+  if (conv.family === 'nic') {
+    return {
+      title: lang === 'te' ? 'ణిచ్ · ప్రేరణార్థకం' : lang === 'kn' ? 'ಣಿಚ್ · ಪ್ರೇರಣಾರ್ಥಕ' : lang === 'ta' ? 'ணிச் · பிறவினை' : 'णिच् (ṇic) · Causative',
+      rule:
+        lang === 'te'
+          ? 'ఇంకొకరితో పని చేయించడాన్ని తెలుపుతుంది.'
+          : lang === 'kn'
+            ? 'ಇನ್ನೊಬ್ಬರಿಂದ ಕೆಲಸ ಮಾಡಿಸುವುದನ್ನು ತಿಳಿಸುತ್ತದೆ.'
+            : lang === 'ta'
+              ? 'பிறரைச் செய்ய வைப்பதைக் குறிக்கும்.'
+              : 'Making or causing someone else to do the action.',
+      exampleSa: 'माता बालकेन आम्रम् खादयति',
+      exampleGloss:
+        lang === 'te'
+          ? 'తల్లి పిల్లాడికి మామిడి పండు తినిపిస్తుంది.'
+          : lang === 'kn'
+            ? 'ತಾಯಿ ಮಗುವಿಗೆ ಮಾವಿನ ಹಣ್ಣು ತಿನ್ನಿಸುತ್ತಾಳೆ.'
+            : lang === 'ta'
+              ? 'தாய் குழந்தைக்கு மாம்பழம் ஊட்டுகிறாள்.'
+              : 'The mother feeds (makes eat) the child a mango.',
+    }
+  }
+  if (conv.voice === 'karmani') {
+    return {
+      title: lang === 'te' ? 'కర్మణి · Passive' : lang === 'kn' ? 'ಕರ್ಮಣಿ · Passive' : lang === 'ta' ? 'செயப்பாட்டு · Passive' : 'कर्मणि (karmaṇi) · Passive',
+      rule:
+        lang === 'te'
+          ? 'పని చేసేవారి కంటే, ఆ పని దేనిపై జరిగిందో దానిపై దృష్టి పెడుతుంది.'
+          : lang === 'kn'
+            ? 'ಮಾಡುವವರಿಗಿಂತ, ಕ್ರಿಯೆ ಯಾವುದರ ಮೇಲೆ ನಡೆಯಿತೋ ಅದಕ್ಕೆ ಒತ್ತು ನೀಡುತ್ತದೆ.'
+            : lang === 'ta'
+              ? 'செய்பவரை விட, செயல் எதன் மீது நடக்கிறதோ அதை முதன்மைப்படுத்தும்.'
+              : 'Focuses on what receives the action (“is done by…”).',
+      exampleSa: 'तेन आम्रम् खाद्यते',
+      exampleGloss:
+        lang === 'te'
+          ? 'అతని చేత మామిడి పండు తినబడుతుంది.'
+          : lang === 'kn'
+            ? 'ಅವನಿಂದ ಮಾವಿನ ಹಣ್ಣು ತಿನ್ನಲ್ಪಡುತ್ತದೆ.'
+            : lang === 'ta'
+              ? 'அவனால் மாம்பழம் சாப்பிடப்படுகிறது.'
+              : 'The mango is eaten by him.',
+    }
+  }
+  if (conv.voice === 'bhave') {
+    return {
+      title: 'भावे (bhāve) · Impersonal',
+      rule: lang === 'kn' ? 'ಕರ್ತೃ ತೃತೀಯಾ ವಿಭಕ್ತಿಯಲ್ಲಿರುತ್ತದೆ. ಕ್ರಿಯಾಪದ ಯಾವಾಗಲೂ ಪ್ರಥಮ ಪುರುಷ ಏಕವಚನದಲ್ಲಿರುತ್ತದೆ.'
+        : lang === 'te' ? 'కర్త తృతీయా విభక్తిలో ఉంటుంది. క్రియ ఎల్లప్పుడూ ప్రథమ పురుష ఏకవచనంలో ఉంటుంది.'
+        : lang === 'ta' ? 'செய்பவர் மூன்றாம் வேற்றுமையில் வருவார். வினை எப்போதும் படர்க்கை ஒருமையில் வரும்.'
+        : 'The doer takes the instrumental. The Sanskrit verb stays in the third person singular, even for several people.',
+      exampleSa: 'तया हस्यते',
+      exampleGloss: { en: 'She laughs.', kn: 'ಅವಳು ನಗುತ್ತಾಳೆ.', te: 'ఆమె నవ్వుతుంది.', ta: 'அவள் சிரிக்கிறாள்.' }[lang],
+    }
+  }
+  return null
+}
+
+function convTag(lang: Lang, root: StoryVerbKey, conv?: ConvModeSelection): string {
+  if (!conv) return ''
+  const sc = LANG_SCRIPT[lang]
+  const parts: string[] = []
+  if (conv.family === 'nic') parts.push(lang === 'te' ? 'ప్రేరణార్థకం' : lang === 'kn' ? 'ಪ್ರೇರಣಾರ್ಥಕ' : lang === 'ta' ? 'பிறவினை' : 'causative')
+  if (conv.voice === 'karmani') parts.push(lang === 'te' ? 'కర్మణి' : lang === 'kn' ? 'ಕರ್ಮಣಿ' : lang === 'ta' ? 'செயப்பாட்டு' : 'passive')
+  if (conv.voice === 'bhave') parts.push(lang === 'te' ? 'భావే' : lang === 'kn' ? 'ಭಾವೇ' : lang === 'ta' ? 'பாவே' : 'impersonal')
+  if (conv.expr === 'wants') parts.push(toScript('तुमुन् + इष्', sc))
+  if (conv.expr === 'can') parts.push(toScript('तुमुन् + शक्', sc))
+  if (conv.expr === 'repeatedly') parts.push(toScript('पुनः पुनः', sc))
+  if (conv.expr === 'after-seeing') parts.push(toScript('क्त्वा', sc))
+  if (conv.expr === 'while' || conv.expr === 'while-seeing') parts.push(toScript('शतृ', sc))
+  if (conv.krdanta) {
+    const meta = KRDANTA_LIST.find((x) => x.id === conv.krdanta)
+    if (meta) parts.push(toScript(suffixFor(root, meta), sc))
+  }
+  return parts.length ? ` · ${parts.join(', ')}` : ''
+}
+
+
+// ---------------------------------------------------------------------------
+// English. One builder for clauses, so mood, number and person are said the same way in every construction.
+// ---------------------------------------------------------------------------
+type Sel = { per: StoryPerson; num: Num; gen: StoryGender }
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
+const EN_OBLIQUE: Record<StoryPerson, [string, string, string]> = {
+  u: ['me', 'us two', 'us'],
+  m: ['you', 'you two', 'you all'],
+  p: ['', 'the two of them', 'them'],
+}
+const enSubject = ({ per, num, gen }: Sel) => PRONOUN_GLOSS.en[per][gen][num]
+const enOblique = ({ per, num, gen }: Sel) => (per === 'p' && num === 0 ? (gen === 'f' ? 'her' : gen === 'n' ? 'it' : 'him') : EN_OBLIQUE[per][num])
+const enPossessive = ({ per, num, gen }: Sel) => (per === 'u' ? (num ? 'our' : 'my') : per === 'm' ? 'your' : num ? 'their' : gen === 'f' ? 'her' : gen === 'n' ? 'its' : 'his')
+/** The other person in the scene, as the Sanskrit engine has it: I ↔ you, she ↔ he. */
+const enOther = ({ per, gen }: Sel): Sel => ({ per: per === 'u' ? 'm' : per === 'm' ? 'u' : 'p', num: 0, gen: per === 'p' && gen !== 'f' ? 'f' : 'm' })
+
+type EnVerb = { base: string; third: string; past: string; tail?: string }
+/** subject + verb in the mood of the lakāra: लट् eats · लङ् ate · लृट् will eat · लोट् let her eat · विधिलिङ् should eat. */
+function enClause(subj: { nom: string; obl: string; per: StoryPerson; num: Num }, v: EnVerb, when: StoryWhen): string {
+  const tail = v.tail ? ` ${v.tail}` : ''
+  if (when === 'lot') {
+    if (subj.per === 'm') return `${subj.num ? `${cap(subj.nom)}, please` : 'Please'} ${v.base}${tail}.`
+    return `Let ${subj.obl} ${v.base}${tail}.`
+  }
+  const verb = when === 'lan' ? v.past : when === 'lrt' ? `will ${v.base}` : when === 'vidhi' ? `should ${v.base}` : subj.per === 'p' && subj.num === 0 ? v.third : v.base
+  return `${cap(subj.nom)} ${verb}${tail}.`
+}
+/** The same for "be": is eaten, was eaten, let it be eaten … */
+function enBe(subj: { nom: string; obl: string; per: StoryPerson; num: Num }, rest: string, when: StoryWhen): string {
+  if (when === 'lot') return subj.per === 'm' ? `May ${subj.nom} be ${rest}` : `Let ${subj.obl} be ${rest}`
+  const one = subj.num === 0
+  const be =
+    when === 'lan' ? (one && subj.per !== 'm' ? 'was' : 'were')
+      : when === 'lrt' ? 'will be'
+        : when === 'vidhi' ? 'should be'
+          : !one || subj.per === 'm' ? 'are' : subj.per === 'u' ? 'am' : 'is'
+  return `${cap(subj.nom)} ${be} ${rest}`
+}
+const enPerson = (sel: Sel) => ({ nom: enSubject(sel), obl: enOblique(sel), per: sel.per, num: sel.num })
+const enThing = (w: string, num: Num = 0) => ({ nom: w, obl: w, per: 'p' as const, num })
+
+/** The scene's object as the verb takes it ("at him", "the mango to her") and as the subject of a passive. */
+function enArgs(verbKey: StoryVerbKey, sel: Sel) {
+  const o = enOther(sel)
+  switch (verbKey) {
+    case 'khad':
+    case 'grah':
+      return { obj: 'the mango', to: '', patient: enThing('the mango') }
+    case 'kship':
+      return { obj: 'the seed', to: '', patient: enThing('the seed') }
+    case 'da':
+      return { obj: `the mango to ${enOblique(o)}`, to: ` to ${enOblique(o)}`, patient: enThing('the mango') }
+    case 'drish':
+      return { obj: `at ${enOblique(o)}`, to: '', patient: enPerson(o) }
+    case 'pracch':
+      return { obj: enOblique(o), to: '', patient: enPerson(o) }
+    default:
+      return { obj: '', to: '', patient: null }
+  }
+}
+const join = (...w: string[]) => w.filter(Boolean).join(' ')
+/** "(feminine)", "(feminine, two)": what the Sanskrit ending shows and an English participle cannot. */
+const enEnding = ({ num, gen }: Sel) => `(${GEN_LABEL_EN[gen]}${num === 1 ? ', two' : num === 2 ? ', many' : ''})`
+
+function enNonfinite(verbKey: StoryVerbKey, sel: Sel, conv: ConvModeSelection): string {
+  const v = VERB_GLOSS_EN[verbKey], ger = VERB_GERUND_EN[verbKey], pp = PASSIVE_PASTPART_EN[verbKey]
+  const { obj, to, patient } = enArgs(verbKey, sel)
+  const perfect = verbKey === 'drish' ? 'looked' : pp // "has looked at him", but "he was seen"
+  const n = sel.num
+  if (verbKey === 'pat') {
+    const of = ['the mango', 'the two mangoes', 'the mangoes'][n]
+    switch (conv.krdanta) {
+      case 'doing': return ['The falling mango', 'Two falling mangoes', 'Falling mangoes'][n]
+      case 'going-to-do': return ['The mango about to fall', 'Two mangoes about to fall', 'Mangoes about to fall'][n]
+      case 'done': return ['The fallen mango', 'Two fallen mangoes', 'Fallen mangoes'][n]
+      case 'has-done': return `${cap(MANGO_GLOSS.en[n])} ${n ? 'have' : 'has'} fallen.`
+      case 'act-of-doing': return `The falling of ${of}`
+    }
+  }
+  switch (conv.krdanta!) {
+    case 'doing': return `${join(cap(ger), obj)} ${enEnding(sel)}`
+    case 'going-to-do': return `${join('Going to', v[4], obj)} ${enEnding(sel)}`
+    case 'being-done': return `${cap(patient!.nom)} being ${pp}`
+    case 'done': return verbKey === 'vad' ? 'What was said' : patient ? `${cap(patient.nom)}, who has been ${pp}`.replace(/^(The \w+), who/, '$1 that') : `${['One', 'Two', 'Many'][n]} who ${n ? 'have' : 'has'} ${pp} (${GEN_LABEL_EN[sel.gen]})`
+    case 'has-done': return `${cap(enSubject(sel))} ${sel.per === 'p' && n === 0 ? 'has' : 'have'} ${join(perfect, obj)}.`
+    case 'having-done': return join('Having', perfect, obj)
+    case 'to-do': return join('To', v[4], obj)
+    case 'must-do':
+    case 'should-do':
+    case 'to-be-done': {
+      const k = conv.krdanta
+      if (!patient) return verbKey === 'vad' ? `It ${k !== 'to-be-done' ? 'must be' : 'is to be'} spoken.` : `One ${k !== 'to-be-done' ? 'must' : 'is to'} ${v[4]}.`
+      return `${cap(patient.nom)} ${k !== 'to-be-done' ? 'must be' : 'is to be'} ${pp}${to}.`
+    }
+    case 'doer': {
+      const noun = `${n === 1 ? 'two ' : ''}${VERB_AGENT_EN[verbKey]}${n ? 's' : ''}`
+      const of = obj ? ` of ${obj.replace(/^at /, '')}` : ''
+      return `The ${noun}${of}${sel.gen !== 'm' || !of ? ` (${GEN_LABEL_EN[sel.gen]})` : ''}`
+    }
+    case 'act-of-doing': {
+      const who = conv.lyutAgent && conv.lyutAgent !== 'none' ? LYUT_AGENT_EN[conv.lyutAgent] : null
+      if (who && !patient) return `${cap(enPossessive(who))} ${ger}` // मम हसनम्
+      return `${join('The act of', ger, obj)}${who ? ` by ${enOblique(who)}` : ''}`
+    }
+  }
+}
+const LYUT_AGENT_EN: Record<string, Sel> = {
+  me: { per: 'u', num: 0, gen: 'm' },
+  you: { per: 'm', num: 0, gen: 'm' },
+  him: { per: 'p', num: 0, gen: 'm' },
+  her: { per: 'p', num: 0, gen: 'f' },
+  us: { per: 'u', num: 2, gen: 'm' },
+}
+
+function enStoryGloss(verbKey: StoryVerbKey, sel: Sel, when: StoryWhen, conv?: ConvModeSelection): string {
+  if (conv?.krdanta) return enNonfinite(verbKey, sel, conv)
+  const v = VERB_GLOSS_EN[verbKey], { obj, to, patient } = enArgs(verbKey, sel)
+  const subj = verbKey === 'pat' ? enThing(MANGO_GLOSS.en[sel.num], sel.num) : enPerson(sel)
+  if (conv?.expr === 'wants') return enClause(subj, { base: 'want', third: 'wants', past: 'wanted', tail: join('to', v[4], obj) }, when)
+  if (conv?.expr === 'can') {
+    const act = join(v[4], obj)
+    if (when === 'lat') return `${cap(subj.nom)} can ${act}.`
+    if (when === 'lan') return `${cap(subj.nom)} could ${act}.`
+    if (when === 'lot') return `May ${subj.nom === 'I' ? 'I' : subj.nom} be able to ${act}.`
+    return `${cap(subj.nom)} ${when === 'lrt' ? 'will' : 'should'} be able to ${act}.`
+  }
+  const scene = viewingScene(verbKey, conv)
+  if (scene) {
+    const target = viewedGender(sel) === 'f' ? 'her' : 'him'
+    const tail = join(scene === 'after' ? 'after seeing' : 'while looking at', target)
+    return enClause(subj, { base: 'laugh', third: 'laughs', past: 'laughed', tail }, 'lat')
+  }
+  if (conv?.expr === 'while') {
+    if (verbKey === 'pat') return `${cap(subj.nom)} ${sel.num ? 'are' : 'is'} seen while falling.`
+    const main = VERB_GLOSS_EN[verbKey === 'has' ? 'vad' : 'has']
+    return enClause(subj, { base: main[1], third: main[2], past: main[0], tail: join('while', VERB_GERUND_EN[verbKey], obj) }, 'lat')
+  }
+  const { personalCausee, questioned, passiveGloss } = finiteRoles(verbKey, conv)
+  if (conv && passiveGloss) {
+    const by = conv.voice === 'karmani' && conv.lyutAgent === 'none' ? '' : ` by ${enOblique(sel)}`
+    if (patient && questioned) return `${enBe(patient, 'asked a question at someone’s request', when)}.`
+    if (patient && personalCausee) {
+      return `${enBe(patient, `shown the mango${by}`, when)}.`
+    }
+    const pp = PASSIVE_PASTPART_EN[verbKey]
+    return `${enBe(patient ?? enThing('it'), conv.family === 'nic' ? `caused${by} to be ${pp}${to}` : `${pp}${to}${by}`, when)}.`
+  }
+  if (questioned) return enClause(subj, { base: 'make', third: 'makes', past: 'made', tail: join('someone ask', obj, 'a question') }, when)
+  if (personalCausee) {
+    return enClause(subj, { base: 'show', third: 'shows', past: 'showed', tail: join(enOblique(enOther(sel)), 'the mango') }, when)
+  }
+  if (conv?.family === 'nic') return enClause(subj, { base: 'make', third: 'makes', past: 'made', tail: join('someone', v[4], obj) }, when)
+  return enClause(subj, { base: v[4], third: v[2], past: v[0], tail: join(obj, conv?.expr === 'repeatedly' ? 'again and again' : '') }, when)
 }
 
 export function localizedAdjGloss(
@@ -395,85 +709,12 @@ export function localizedAdjGloss(
   adjKey: 'happy' | 'calm' | 'joyful' | 'ripe' | 'sweet' | 'full',
   per: StoryPerson,
   num: Num,
-  gen: Gender,
+  gen: StoryGender,
   when: StoryWhen,
 ): string {
-  const isMango = adjKey === 'ripe' || adjKey === 'sweet'
-  if (lang === 'en') {
-    const subj = isMango ? MANGO_GLOSS.en[num] : PRONOUN_GLOSS.en[per][gen][num]
-    const cop =
-      when === 'lan'
-        ? isMango ? (num === 0 ? 'was' : 'were') : (per === 'u' || per === 'p') && num === 0 ? 'was' : 'were'
-        : when === 'lrt'
-          ? 'will be'
-          : isMango ? (num === 0 ? 'is' : 'are') : per === 'u' && num === 0 ? 'am' : per === 'p' && num === 0 ? 'is' : 'are'
-    const word = adjKey === 'full' ? 'satisfied' : adjKey
-    const line = `${subj} ${cop} ${word}`
-    return line.charAt(0).toUpperCase() + line.slice(1)
-  }
-  const slot = personSlot(per, num, gen)
-  const pWord = isMango ? MANGO_GLOSS[lang][num] : PRONOUN_GLOSS[lang][per][gen][num]
-  if (lang === 'te') {
-    if (isMango) {
-      if (adjKey === 'ripe') {
-        const w = when === 'lan' ? (num === 0 ? 'పండింది' : 'పండాయి') : when === 'lrt' ? (num === 0 ? 'పండుతుంది' : 'పండుతాయి') : num === 0 ? 'పండింది' : 'పండాయి'
-        return `${pWord} ${w}`
-      }
-      const cop = when === 'lan' ? (num === 0 ? 'ఉంది' : 'ఉన్నాయి') : when === 'lrt' ? (num === 0 ? 'ఉంటుంది' : 'ఉంటాయి') : num === 0 ? 'ఉంది' : 'ఉన్నాయి'
-      return `${pWord} తియ్యగా ${cop}`
-    }
-    const adj = adjKey === 'happy' ? 'సంతోషంగా' : adjKey === 'calm' ? 'శాంతంగా' : adjKey === 'joyful' ? 'ఆనందంగా' : 'తృప్తిగా'
-    const cop =
-      when === 'lan'
-        ? `ఉన్నా${TE_PAST_END[slot]}`
-        : when === 'lrt'
-          ? slot === 5 ? 'ఉంటుంది' : `ఉంటా${TE_FUT_END[slot]}`
-          : slot === 5 ? 'ఉంది' : `ఉ${TE_PRES_END[slot]}`
-    return `${pWord} ${adj} ${cop}`
-  }
-  if (lang === 'kn') {
-    if (isMango) {
-      const adj = adjKey === 'ripe' ? 'ಹಣ್ಣಾಗಿದೆ' : 'ಸಿಹಿಯಾಗಿದೆ'
-      return `${pWord} ${adj}`
-    }
-    const adj = adjKey === 'happy' ? 'ಸಂತೋಷವಾಗಿ' : adjKey === 'calm' ? 'ಶಾಂತವಾಗಿ' : adjKey === 'joyful' ? 'ಖುಷಿಯಾಗಿ' : 'ತೃಪ್ತಿಯಾಗಿ'
-    const cop =
-      when === 'lan'
-        ? `ಇದ್ದ${KN_PAST_END[slot]}`
-        : when === 'lrt'
-          ? `ಇರುವ${KN_PAST_END[slot]}`
-          : `ಇದ್ದ${KN_PRES_END[slot]}`
-    return `${pWord} ${adj}${cop}`
-  }
-  if (isMango) {
-    const adj = adjKey === 'ripe' ? 'பழுத்திருக்கிறது' : 'இனிப்பாக இருக்கிறது'
-    return `${pWord} ${adj}`
-  }
-  const adj = adjKey === 'happy' ? 'மகிழ்ச்சியாக' : adjKey === 'calm' ? 'அமைதியாக' : adjKey === 'joyful' ? 'மகிழ்வாக' : 'திருப்தியாக'
-  const stem = when === 'lan' ? 'இருந்த' : when === 'lrt' ? 'இருப்ப' : 'இருக்கிற'
-  return `${pWord} ${adj} ${stem}${TA_END[slot]}`
-}
-
-function localizedObjectPhrase(lang: Lang, verbKey: StoryVerbKey, per: StoryPerson, gen: Gender): string {
-  if (verbKey === 'da') {
-    if (lang === 'en') return per === 'u' ? 'to you' : per === 'm' ? 'to me' : gen === 'f' ? 'to him' : 'to her'
-    if (lang === 'te') return per === 'u' ? 'నీకు' : per === 'm' ? 'నాకు' : gen === 'f' ? 'అతనికి' : 'ఆమెకు'
-    if (lang === 'kn') return per === 'u' ? 'ನಿನಗೆ' : per === 'm' ? 'ನನಗೆ' : gen === 'f' ? 'ಅವನಿಗೆ' : 'ಅವಳಿಗೆ'
-    return per === 'u' ? 'உனக்கு' : per === 'm' ? 'எனக்கு' : gen === 'f' ? 'அவனுக்கு' : 'அவளுக்கு'
-  }
-  if (verbKey === 'grah' || verbKey === 'khad') {
-    return lang === 'en' ? 'the mango' : lang === 'te' ? 'మామిడి పండును' : lang === 'kn' ? 'ಮಾವಿನ ಹಣ್ಣನ್ನು' : 'மாம்பழத்தை'
-  }
-  if (verbKey === 'kship') {
-    return lang === 'en' ? 'the seed' : lang === 'te' ? 'విత్తనాన్ని' : lang === 'kn' ? 'ಬೀಜವನ್ನು' : 'விதையை'
-  }
-  if (verbKey === 'drish' || verbKey === 'pracch') {
-    if (lang === 'en') return per === 'u' ? 'you' : per === 'm' ? 'me' : gen === 'f' ? 'him' : 'her'
-    if (lang === 'te') return per === 'u' ? 'నిన్ను' : per === 'm' ? 'నన్ను' : gen === 'f' ? 'అతన్ని' : 'ఆమెను'
-    if (lang === 'kn') return per === 'u' ? 'ನಿನ್ನನ್ನು' : per === 'm' ? 'ನನ್ನನ್ನು' : gen === 'f' ? 'ಅವನನ್ನು' : 'ಅವಳನ್ನು'
-    return per === 'u' ? 'உன்னை' : per === 'm' ? 'என்னை' : gen === 'f' ? 'அவனை' : 'அவளை'
-  }
-  return ''
+  if (lang !== 'en') return indicAdjGloss(lang, adjKey, { per, num, gen }, when)
+  const subj = adjKey === 'ripe' || adjKey === 'sweet' ? enThing(MANGO_GLOSS.en[num], num) : enPerson({ per, num, gen })
+  return enBe(subj, adjKey === 'full' ? 'satisfied' : adjKey, when)
 }
 
 export function localizedStoryGloss(
@@ -481,107 +722,100 @@ export function localizedStoryGloss(
   verbKey: StoryVerbKey,
   per: StoryPerson,
   num: Num,
-  gen: Gender,
+  gen: StoryGender,
   when: StoryWhen,
+  conv?: ConvModeSelection,
 ): string {
-  if (verbKey === 'pat') {
-    if (lang === 'en') {
-      const v = VERB_GLOSS_EN.pat
-      const vWord = when === 'lan' ? v[0] : when === 'lrt' ? v[3] : num === 0 ? v[2] : v[1]
-      return `${MANGO_GLOSS.en[num]} ${vWord}`
-    }
-    const tIdx = when === 'lan' ? 0 : when === 'lrt' ? 2 : 1
-    const vWord = num === 0 ? PAT_LOC[lang].sg[tIdx] : PAT_LOC[lang].pl[tIdx]
-    return `${MANGO_GLOSS[lang][num]} ${vWord}`
-  }
-  const pWord = PRONOUN_GLOSS[lang][per][gen][num]
-  const objWord = localizedObjectPhrase(lang, verbKey, per, gen)
-  if (lang === 'en') {
-    const v = VERB_GLOSS_EN[verbKey]
-    const vWord = when === 'lan' ? v[0] : when === 'lrt' ? v[3] : per === 'p' && num === 0 ? v[2] : v[1]
-    const line = objWord
-      ? verbKey === 'da'
-        ? `${pWord} ${vWord} ${objWord}`
-        : verbKey === 'drish'
-          ? `${pWord} ${vWord} at ${objWord}`
-          : `${pWord} ${vWord} ${objWord}`
-      : `${pWord} ${vWord}`
-    return line.charAt(0).toUpperCase() + line.slice(1)
-  }
-  const vWord = conjugateIndicVerb(lang, verbKey, personSlot(per, num, gen), when)
-  return objWord ? `${pWord} ${objWord} ${vWord}` : `${pWord} ${vWord}`
+  const sel: Sel = { per, num, gen }
+  return lang === 'en' ? enStoryGloss(verbKey, sel, when, conv) : `${indicStoryGloss(lang, verbKey, sel, when, conv)}${convTag(lang, verbKey, conv)}`
 }
+
+const LANG_SCRIPT = { en: 'deva', te: 'telu', kn: 'knda', ta: 'taml' } as const
 
 export function localizedPairedGloss(
   lang: Lang,
   partnerVerb: 'drish' | 'grah' | 'shru' | 'uttar' | 'has' | 'praise_main',
-  partnerGen: Gender,
+  partnerGen: StoryGender,
   when: StoryWhen,
   per: StoryPerson = 'p',
   num: Num = 0,
 ): string {
+  const past = when === 'lan'
   if (partnerVerb === 'praise_main') {
-    const pWord = PRONOUN_GLOSS[lang][per][partnerGen][num]
-    const obj =
-      lang === 'en'
-        ? per === 'u' ? 'you' : per === 'm' ? 'me' : partnerGen === 'f' ? 'him' : 'her'
-        : lang === 'te'
-          ? per === 'u' ? 'నిన్ను' : per === 'm' ? 'నన్ను' : partnerGen === 'f' ? 'అతన్ని' : 'ఆమెను'
-          : lang === 'kn'
-            ? per === 'u' ? 'ನಿನ್ನನ್ನು' : per === 'm' ? 'ನನ್ನನ್ನು' : partnerGen === 'f' ? 'ಅವನನ್ನು' : 'ಅವಳನ್ನು'
-            : per === 'u' ? 'உன்னை' : per === 'm' ? 'என்னை' : partnerGen === 'f' ? 'அவனை' : 'அவளை'
-    if (lang === 'en') {
-      const v = when === 'lan' ? 'complimented' : when === 'lrt' ? 'will compliment' : per === 'p' && num === 0 ? 'compliments' : 'compliment'
-      const line = `${pWord} ${v} ${obj}`
-      return line.charAt(0).toUpperCase() + line.slice(1)
-    }
-    const slot = personSlot(per, num, partnerGen)
-    if (lang === 'te') {
-      const v = when === 'lan' ? `మెచ్చుకున్నా${TE_PAST_END[slot]}` : when === 'lrt' ? (slot === 5 ? 'మెచ్చుకుంటుంది' : `మెచ్చుకుంటా${TE_FUT_END[slot]}`) : slot === 5 ? 'మెచ్చుకుంటోంది' : `మెచ్చుకుంటు${TE_PRES_END[slot]}`
-      return `${pWord} ${obj} ${v}`
-    }
-    if (lang === 'kn') {
-      const v = when === 'lan' ? `ಹೊಗಳಿದ${KN_PAST_END[slot]}` : when === 'lrt' ? `ಹೊಗಳುವ${KN_PAST_END[slot]}` : `ಹೊಗಳುತ್ತ${KN_PRES_END[slot]}`
-      return `${pWord} ${obj} ${v}`
-    }
-    const stem = when === 'lan' ? 'பாராட்டின' : when === 'lrt' ? 'பாராட்டுவ' : 'பாராட்டுகிற'
-    return `${pWord} ${obj} ${stem}${TA_END[slot]}`
+    const sel: Sel = { per, num, gen: partnerGen }
+    if (lang !== 'en') return indicPraiseGloss(lang, sel, when)
+    return enClause(enPerson(sel), { base: 'compliment', third: 'compliments', past: 'complimented', tail: enOblique(enOther(sel)) }, when).replace(/\.$/, '')
   }
 
   const pWord = PRONOUN_GLOSS[lang].p[partnerGen][0]
   if (lang === 'en') {
-    const map: Record<'drish' | 'grah' | 'shru' | 'uttar' | 'has', [string, string, string]> = {
-      drish: ['watched', 'watches', 'will watch'],
-      grah: ['took', 'takes', 'will take'],
-      shru: ['listened', 'listens', 'will listen'],
-      uttar: ['replied', 'replies', 'will reply'],
-      has: ['smiled', 'smiles', 'will smile'],
+    const map: Record<'drish' | 'grah' | 'shru' | 'uttar' | 'has', [string, string, string, string]> = {
+      drish: ['watched', 'watches', 'will watch', 'watch'],
+      grah: ['took', 'takes', 'will take', 'take'],
+      shru: ['listened', 'listens', 'will listen', 'listen'],
+      uttar: ['replied', 'replies', 'will reply', 'reply'],
+      has: ['smiled', 'smiles', 'will smile', 'smile'],
     }
     const v = map[partnerVerb]
-    const vWord = when === 'lan' ? v[0] : when === 'lrt' ? v[2] : v[1]
-    return `${pWord} ${vWord}`
+    if (when === 'lot') return `Let ${partnerGen === 'f' ? 'her' : 'him'} ${v[3]}`
+    const vWord = past ? v[0] : when === 'lrt' ? v[2] : when === 'vidhi' ? `should ${v[3]}` : v[1]
+    return `${cap(pWord)} ${vWord}`
   }
   if (partnerVerb === 'shru' || partnerVerb === 'uttar') {
     if (lang === 'te') {
       const w =
         partnerVerb === 'shru'
-          ? when === 'lan' ? (partnerGen === 'f' ? 'విన్నది' : 'విన్నాడు') : when === 'lrt' ? (partnerGen === 'f' ? 'వింటుంది' : 'వింటాడు') : partnerGen === 'f' ? 'వింటోంది' : 'వింటున్నాడు'
-          : when === 'lan' ? (partnerGen === 'f' ? 'చెప్పింది' : 'చెప్పాడు') : when === 'lrt' ? (partnerGen === 'f' ? 'చెబుతుంది' : 'చెబుతాడు') : partnerGen === 'f' ? 'చెబుతోంది' : 'చెబుతున్నాడు'
+          ? past
+            ? (partnerGen === 'f' ? 'విన్నది' : 'విన్నాడు')
+            : when === 'lrt'
+              ? (partnerGen === 'f' ? 'వింటుంది' : 'వింటాడు')
+              : when === 'lot'
+                ? 'విననీ'
+                : when === 'vidhi'
+                  ? 'వినాలి'
+                  : (partnerGen === 'f' ? 'వింటుంది' : 'వింటాడు')
+          : past
+            ? (partnerGen === 'f' ? 'బదులిచ్చింది' : 'బదులిచ్చాడు')
+            : when === 'lrt'
+              ? (partnerGen === 'f' ? 'బదులిస్తుంది' : 'బదులిస్తాడు')
+              : when === 'lot'
+                ? 'బదులివ్వనీ'
+                : when === 'vidhi'
+                  ? 'బదులివ్వాలి'
+                  : (partnerGen === 'f' ? 'బదులిస్తుంది' : 'బదులిస్తాడు')
       return `${pWord} ${w}`
     }
     if (lang === 'kn') {
       const w =
         partnerVerb === 'shru'
-          ? when === 'lan' ? (partnerGen === 'f' ? 'ಆಲಿಸಿದಳು' : 'ಆಲಿಸಿದನು') : when === 'lrt' ? (partnerGen === 'f' ? 'ಆಲಿಸುವಳು' : 'ಆಲಿಸುವನು') : partnerGen === 'f' ? 'ಆಲಿಸುತ್ತಾಳೆ' : 'ಆಲಿಸುತ್ತಾನೆ'
-          : when === 'lan' ? (partnerGen === 'f' ? 'ಉತ್ತರಿಸಿದಳು' : 'ಉತ್ತರಿಸಿದನು') : when === 'lrt' ? (partnerGen === 'f' ? 'ಉತ್ತರಿಸುವಳು' : 'ಉತ್ತರಿಸುವನು') : partnerGen === 'f' ? 'ಉತ್ತರಿಸುತ್ತಾಳೆ' : 'ಉತ್ತರಿಸುತ್ತಾನೆ'
+          ? past
+            ? (partnerGen === 'f' ? 'ಆಲಿಸಿದಳು' : 'ಆಲಿಸಿದನು')
+            : when === 'lrt'
+              ? (partnerGen === 'f' ? 'ಆಲಿಸುವಳು' : 'ಆಲಿಸುವನು')
+              : when === 'lot'
+                ? 'ಆಲಿಸಲಿ'
+                : when === 'vidhi'
+                  ? 'ಆಲಿಸಬೇಕು'
+                  : (partnerGen === 'f' ? 'ಆಲಿಸುತ್ತಾಳೆ' : 'ಆಲಿಸುತ್ತಾನೆ')
+          : past
+            ? (partnerGen === 'f' ? 'ಉತ್ತರಿಸಿದಳು' : 'ಉತ್ತರಿಸಿದನು')
+            : when === 'lrt'
+              ? (partnerGen === 'f' ? 'ಉತ್ತರಿಸುವಳು' : 'ಉತ್ತರಿಸುವನು')
+              : when === 'lot'
+                ? 'ಉತ್ತರಿಸಲಿ'
+                : when === 'vidhi'
+                  ? 'ಉತ್ತರಿಸಬೇಕು'
+                  : (partnerGen === 'f' ? 'ಉತ್ತರಿಸುತ್ತಾಳೆ' : 'ಉತ್ತರಿಸುತ್ತಾನೆ')
       return `${pWord} ${w}`
     }
+    if (when === 'lot') return `${pWord} ${partnerVerb === 'shru' ? 'கேட்கட்டும்' : 'பதிலளிக்கட்டும்'}`
+    if (when === 'vidhi') return `${pWord} ${partnerVerb === 'shru' ? 'கேட்க வேண்டும்' : 'பதிலளிக்க வேண்டும்'}`
     const stem =
       partnerVerb === 'shru'
-        ? when === 'lan' ? 'கேட்ட' : when === 'lrt' ? 'கேட்ப' : 'கேட்கிற'
-        : when === 'lan' ? 'பதிலளித்த' : when === 'lrt' ? 'பதிலளிப்ப' : 'பதிலளிக்கிற'
+        ? past ? 'கேட்ட' : when === 'lrt' ? 'கேட்ப' : 'கேட்கிற'
+        : past ? 'பதிலளித்த' : when === 'lrt' ? 'பதிலளிப்ப' : 'பதிலளிக்கிற'
     return `${pWord} ${stem}${partnerGen === 'f' ? 'ாள்' : 'ான்'}`
   }
-  const vWord = conjugateIndicVerb(lang, partnerVerb, personSlot('p', 0, partnerGen), when)
+  const vWord = conjugateIndicVerb(lang, partnerVerb, { per: 'p', num: 0, gen: partnerGen }, when)
   return `${pWord} ${vWord}`
 }

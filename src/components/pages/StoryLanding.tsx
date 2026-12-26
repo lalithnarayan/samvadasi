@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { iast, SCRIPTS, splitScript, toScript, type DhatuLite, type Gender, type Num } from '@/lib/grammar'
 import { Wordmark } from '@/components/samvada/Wordmark'
 import { useSamvada } from '@/components/samvada/state'
+import { useStored, writeStored } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 import { StoryFrameCanvas } from '@/components/story/StoryCanvas'
 import { StoryFooter } from '@/components/story/StoryFooter'
@@ -27,23 +28,31 @@ import {
   MAHESHVARA_SUTRAS,
   pairedStoryLine,
   praiseLine,
+  sanitizeConv,
   resolveActiveVideo,
   scrollActionAt,
   scrollCouple2At,
   scrollGenderAt,
   storyLine,
+  type ConvModeSelection,
   type Couple1Action,
   type Couple1AdjKey,
   type Couple2Pick,
+  type StoryGender,
   type StoryPerson,
   type StoryVerbKey,
   type StoryWhen,
 } from '@/components/story/storyData'
-import { STORY_COPY } from '@/components/story/storyI18n'
+import { normalizeSelection, storyAvailability, type StorySelection } from '@/components/story/storyKrdanta'
+import { STORY_COPY, convExampleTip } from '@/components/story/storyI18n'
 
 export type StoryVerbs = Record<StoryVerbKey, DhatuLite | null>
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+
+const MORE_KEY = 'samvada.story.more.v1'
+const parseMoreOpen = (raw: string | null) => raw === '1'
+const DEFAULT_CONV: ConvModeSelection = { family: 'mula', voice: 'kartari' }
 
 export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
   const { sc, tr, set, query, base, lang, t } = useSamvada()
@@ -61,7 +70,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
   // Story footer state (Steps 5-7)
   const [sPer, setSPer] = useState<StoryPerson>('u')
   const [sNum, setSNum] = useState<Num>(0)
-  const [sGen, setSGen] = useState<Gender>('f')
+  const [sGen, setSGen] = useState<StoryGender>('f')
   const [sWhen, setSWhen] = useState<StoryWhen>('lat')
   const [khadOverridden, setKhadOverridden] = useState(false)
   const [activeAction, setActiveAction] = useState<Couple1Action | null>(null)
@@ -75,6 +84,11 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
 
   // Step 7: second couple verb / adjective selection (null = follows scroll)
   const [couple2Pick, setCouple2Pick] = useState<Couple2Pick | null>(null)
+
+  // Conversational expressions, voice/causative, and कृदन्ताः drawer
+  const moreOpen = useStored(MORE_KEY, parseMoreOpen, false)
+  const [conv, setConv] = useState<ConvModeSelection>(DEFAULT_CONV)
+  const [tipOpen, setTipOpen] = useState(false)
 
   // Step 8: Maheshvara sutras drum reveal
   const [sutraCount, setSutraCount] = useState(0)
@@ -271,7 +285,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
   const triggerCouple1Action = (action: Couple1Action) => {
     setCouple1Adj(null)
     const nextPer: StoryPerson = action === 'catch' || action === 'throw' ? 'p' : sPer
-    const nextGen: Gender = action === 'catch' || action === 'throw' ? 'f' : sGen
+    const nextGen: Gender = action === 'catch' || action === 'throw' ? 'f' : (sGen === 'n' ? 'm' : sGen)
     if (action === 'catch' || action === 'throw') {
       setSPer('p')
       setSGen('f')
@@ -313,10 +327,25 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     setSGen(item.defaultGen)
   }
 
-  const handleFooterChange = (patch: Partial<{ per: StoryPerson; num: Num; gen: Gender; when: StoryWhen }>) => {
-    if (patch.per !== undefined) setSPer(patch.per)
-    if (patch.num !== undefined) setSNum(patch.num)
-    if (patch.gen !== undefined) setSGen(patch.gen)
+  /**
+   * The person, number and gender on screen right now. Until a control is touched the scene decides them, so the
+   * toolbar shows these and not its own last clicks.
+   */
+  const sceneSel: StorySelection | null = inCoupleTwo && !couple2Pick
+    ? { per: activeCouple2Item.defaultPer, num: activeCouple2Item.defaultNum, gen: activeCouple2Item.defaultGen }
+    : inCoupleOne && !couple1Adj && !khadOverridden && !activeAction
+      ? { per: sPer, num: sNum, gen: scrollGenderAt(p, sGen === 'n' ? 'm' : sGen) }
+      : null
+  const shownPer = sceneSel?.per ?? sPer
+  const shownNum = sceneSel?.num ?? sNum
+  const shownGen = sceneSel?.gen ?? sGen
+
+  const handleFooterChange = (patch: Partial<{ per: StoryPerson; num: Num; gen: StoryGender; when: StoryWhen }>) => {
+    // Start from what is on screen: changing the tense must not also change who is speaking
+    const next = { per: shownPer, num: shownNum, gen: shownGen, ...patch }
+    setSPer(next.per)
+    setSNum(next.num)
+    setSGen(next.gen)
     if (patch.when !== undefined) setSWhen(patch.when)
     if (inCoupleTwo) {
       if (!couple2Pick) setCouple2Pick(activeCouple2Item.id)
@@ -330,76 +359,72 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     }
   }
 
-  // Compute Sanskrit line for current step
+  const activeVerbKey: StoryVerbKey | null = inCoupleTwo
+    ? activeCouple2Item.kind === 'adj' ? null : activeCouple2Item.verbKey ?? null
+    : inCoupleOne && !couple1Adj ? activeCouple1Verb : null
+
+  const activeVerbDhatu = activeVerbKey ? verbs[activeVerbKey] : null
+
+  const availability = useMemo(
+    () => storyAvailability(activeVerbKey, activeVerbDhatu, conv.family),
+    [activeVerbDhatu, activeVerbKey, conv.family],
+  )
+
+  // Sanitize conv against current scene/verb availability so disabled controls never silently influence output
+  const sanitizedConv = useMemo<ConvModeSelection>(
+    () => sanitizeConv(activeVerbKey, activeVerbDhatu, conv),
+    [conv, activeVerbKey, activeVerbDhatu],
+  )
+
+  const activeConv =
+    sanitizedConv.family !== 'mula' || sanitizedConv.voice !== 'kartari' || !!sanitizedConv.expr || !!sanitizedConv.krdanta
+      ? sanitizedConv
+      : undefined
+
+  const subjectKind =
+    activeVerbKey === 'pat' || (inCoupleOne && (couple1Adj === 'ripe' || couple1Adj === 'sweet')) ? 'mango' : 'person'
+  // What the sentence is built from and what the toolbar shows: one value for both
+  const { per: ePer, num: eNum, gen: eGen } = useMemo(
+    () => normalizeSelection(activeVerbKey, sanitizedConv, { per: shownPer, num: shownNum, gen: shownGen }, subjectKind),
+    [activeVerbKey, sanitizedConv, shownPer, shownNum, shownGen, subjectKind],
+  )
+
+  // Compute Sanskrit line for current step from canonical Token[]
   const activeStepLine = useMemo(() => {
     if (p < 0.14) return null
+    if (inCoupleOne && couple1Adj) return adjectiveLine(couple1Adj, ePer, eNum, eGen, sWhen, lang)
+    if (inCoupleTwo && activeCouple2Item.id === 'praise') return praiseLine(ePer, eNum, eGen, sWhen, lang)
+    if (inCoupleTwo && activeCouple2Item.adjKey) return adjectiveLine(activeCouple2Item.adjKey, ePer, eNum, eGen, sWhen, lang)
+    return activeVerbKey ? storyLine(activeVerbKey, activeVerbDhatu, ePer, eNum, eGen, sWhen, lang, activeConv) : null
+  }, [p, inCoupleOne, inCoupleTwo, couple1Adj, ePer, eNum, eGen, sWhen, activeCouple2Item, activeVerbKey, activeVerbDhatu, lang, activeConv])
 
-    if (inCoupleOne) {
-      if (couple1Adj) {
-        const res = adjectiveLine(couple1Adj, sPer, sNum, sGen, sWhen, lang)
-        return { noun: res.pronoun, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
-      }
-      if (activeCouple1Verb === 'pat' && !khadOverridden) {
-        const res = storyLine('pat', verbs.pat, 'p', sNum, 'm', sWhen, lang)
-        if (res) return { noun: res.pronoun, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
-      }
-      if (khadOverridden || activeAction) {
-        const res = storyLine(activeCouple1Verb, verbs[activeCouple1Verb], sPer, sNum, sGen, sWhen, lang)
-        if (res) return { noun: res.pronoun, actor: res.actor, receiver: res.receiver, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
-      }
-      const syncedGen = scrollGenderAt(p, sGen)
-      const res = storyLine(
-        activeCouple1Verb,
-        verbs[activeCouple1Verb],
-        activeCouple1Verb === 'pat' ? 'p' : sPer,
-        sNum,
-        syncedGen,
-        sWhen,
-        lang,
-      )
-      if (res) return { noun: res.pronoun, actor: res.actor, receiver: res.receiver, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
+  const proTip = useMemo(
+    () => (activeVerbDhatu ? convExampleTip(lang, activeConv, activeVerbKey) : null),
+    [activeVerbDhatu, lang, activeConv, activeVerbKey],
+  )
+  const tipRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!tipOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTipOpen(false)
     }
-
-    // Step 7: Second couple (verbs + adjectives)
-    if (inCoupleTwo) {
-      const cPer = couple2Pick ? sPer : activeCouple2Item.defaultPer
-      const cNum = couple2Pick ? sNum : activeCouple2Item.defaultNum
-      const cGen = couple2Pick ? sGen : activeCouple2Item.defaultGen
-      if (activeCouple2Item.id === 'praise') {
-        const res = praiseLine(cPer, cNum, cGen, sWhen, lang)
-        return { noun: res.pronoun, actor: res.actor, receiver: res.receiver, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
-      }
-      if (activeCouple2Item.kind === 'adj' && activeCouple2Item.adjKey) {
-        const res = adjectiveLine(activeCouple2Item.adjKey, cPer, cNum, cGen, sWhen, lang)
-        return { noun: res.pronoun, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
-      }
-      if (activeCouple2Item.verbKey) {
-        const res = storyLine(activeCouple2Item.verbKey, verbs[activeCouple2Item.verbKey], cPer, cNum, cGen, sWhen, lang)
-        if (res) {
-          return { noun: res.pronoun, actor: res.actor, receiver: res.receiver, stem: res.stem, end: res.end, fullDeva: res.fullDeva, en: res.en }
-        }
-      }
+    const onDown = (e: MouseEvent) => {
+      if (tipRef.current && !tipRef.current.contains(e.target as Node)) setTipOpen(false)
     }
-
-    return null
-  }, [p, inCoupleOne, inCoupleTwo, couple1Adj, sNum, sPer, sGen, sWhen, khadOverridden, couple2Pick, activeCouple2Item, verbs, activeCouple1Verb, activeAction, lang])
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onDown)
+    }
+  }, [tipOpen])
 
   const disabledWhens = useMemo<StoryWhen[]>(() => {
-    if (inCoupleOne && couple1Adj) return []
-    if (inCoupleTwo && activeCouple2Item.kind === 'adj') return []
-    const vKey: StoryVerbKey | null = inCoupleTwo
-      ? activeCouple2Item.verbKey ?? null
-      : inCoupleOne
-        ? activeCouple1Verb
-        : null
-    if (!vKey) return []
-    const dhatu = verbs[vKey]
-    const out: StoryWhen[] = []
-    for (const w of ['lan', 'lat', 'lrt'] as StoryWhen[]) {
-      if (!storyLine(vKey, dhatu, sPer, sNum, sGen, w)) out.push(w)
-    }
-    return out
-  }, [inCoupleTwo, inCoupleOne, couple1Adj, activeCouple1Verb, activeCouple2Item, verbs, sPer, sNum, sGen])
+    if (!activeVerbKey) return []
+    const all: StoryWhen[] = ['lan', 'lat', 'lrt', 'lot', 'vidhi']
+    return all.filter((w) => !storyLine(activeVerbKey, activeVerbDhatu, ePer, eNum, eGen, w, lang, activeConv))
+  }, [activeVerbKey, activeVerbDhatu, ePer, eNum, eGen, lang, activeConv])
 
   // Focal points keep both faces inside the 390px mobile crop
   const redFocalX = isMobile ? 0.89 : 0.5
@@ -407,37 +432,32 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
 
   const renderedLine = useMemo(() => {
     if (!activeStepLine) return null
-    const [stemSc, endSc] = splitScript(activeStepLine.stem, activeStepLine.end, sc)
-    const nounSc = toScript(activeStepLine.noun, sc)
-    const actorSc = activeStepLine.actor ? toScript(activeStepLine.actor, sc) : nounSc
-    const receiverSc = activeStepLine.receiver ? toScript(activeStepLine.receiver, sc) : ''
-    const fullIast = iast(activeStepLine.fullDeva)
-    return { ...activeStepLine, nounSc, actorSc, receiverSc, stemSc, endSc, fullIast }
+    const tokens = activeStepLine.tokens.map((tok) => {
+      if (tok.stemDeva !== undefined && tok.endDeva !== undefined) {
+        const [stemSc, endSc] = splitScript(tok.stemDeva, tok.endDeva, sc)
+        return { ...tok, devaSc: toScript(tok.deva, sc), stemSc, endSc }
+      }
+      return { ...tok, devaSc: toScript(tok.deva, sc), stemSc: undefined, endSc: undefined }
+    })
+    return { ...activeStepLine, tokens, fullIast: iast(activeStepLine.fullDeva) }
   }, [activeStepLine, sc])
 
   const pairedLine = useMemo(() => {
-    if (inCoupleOne && !couple1Adj) {
-      const syncedGen = khadOverridden || activeAction ? sGen : scrollGenderAt(p, sGen)
-      const pPer = activeCouple1Verb === 'pat' ? 'p' : sPer
-      const pair = pairedStoryLine(activeCouple1Verb, verbs.drish, verbs.grah, verbs.has, pPer, sNum, syncedGen, sWhen, lang)
-      if (!pair) return null
-      return { ...pair, devaSc: toScript(pair.fullDeva, sc), iast: iast(pair.fullDeva) }
-    }
-    if (inCoupleTwo && activeCouple2Item.kind === 'verb' && (activeCouple2Item.verbKey === 'pracch' || activeCouple2Item.id === 'praise')) {
-      const cPer = couple2Pick ? sPer : activeCouple2Item.defaultPer
-      const cNum = couple2Pick ? sNum : activeCouple2Item.defaultNum
-      const cGen = couple2Pick ? sGen : activeCouple2Item.defaultGen
-      const key = activeCouple2Item.id === 'praise' ? 'praise' : 'pracch'
-      const pair = pairedStoryLine(key, verbs.drish, verbs.grah, verbs.has, cPer, cNum, cGen, sWhen, lang)
-      if (!pair) return null
-      return { ...pair, devaSc: toScript(pair.fullDeva, sc), iast: iast(pair.fullDeva) }
-    }
-    return null
-  }, [inCoupleOne, inCoupleTwo, couple1Adj, khadOverridden, activeAction, sGen, sPer, sNum, sWhen, p, activeCouple1Verb, activeCouple2Item, couple2Pick, verbs.drish, verbs.grah, verbs.has, lang, sc])
+    if (activeConv) return null
+    const key =
+      inCoupleOne && !couple1Adj ? activeCouple1Verb
+        : inCoupleTwo && activeCouple2Item.id === 'praise' ? 'praise'
+          : inCoupleTwo && activeCouple2Item.verbKey === 'pracch' ? 'pracch'
+            : null
+    if (!key) return null
+    const pair = pairedStoryLine(key, verbs.drish, verbs.grah, verbs.has, ePer, eNum, eGen, sWhen, lang)
+    if (!pair) return null
+    return { ...pair, devaSc: toScript(pair.fullDeva, sc), iast: iast(pair.fullDeva) }
+  }, [inCoupleOne, inCoupleTwo, couple1Adj, ePer, eNum, eGen, sWhen, activeCouple1Verb, activeCouple2Item, verbs.drish, verbs.grah, verbs.has, lang, sc, activeConv])
 
   const skFont = sc === 'deva' ? 'var(--font-sk-deva)' : `var(--font-sk-${sc})`
 
-  const activeClipSpec = activeAction ? actionClipSpec(activeAction, sPer, sGen) : null
+  const activeClipSpec = activeAction ? actionClipSpec(activeAction, sPer, sGen === 'n' ? 'm' : sGen) : null
   const breatheWave = 0.5 - 0.5 * Math.cos(loopP * Math.PI * 2) // smooth 0 -> 1 -> 0 loop
 
   const activeClipProgress = (videoName: 'front' | 'fall' | 'give' | 'eat-loop', fallbackScrollP: number) => {
@@ -446,9 +466,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     const span = end - start
     if (videoName === 'front') return loopP
     if (sWhen === 'lan') return end - span * 0.08 * breatheWave
-    if (sWhen === 'lrt') return start + span * 0.08 * breatheWave
+    if (sWhen === 'lrt' || sWhen === 'lot' || sWhen === 'vidhi') return start + span * 0.08 * breatheWave
     if (neutralRest || reducedMotion) {
-      return activeAction === 'throw' ? start + span * (0.72 - 0.12 * breatheWave) : end - span * 0.1 * breatheWave
+      return end - span * (activeAction === 'throw' ? 0.04 : 0.1) * breatheWave
     }
     return start + span * clipPlayP
   }
@@ -974,14 +994,28 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                 </div>
               )}
 
-              {/* Cohesive frosted-glass sentence + paired reaction stage */}
+              {/* Cohesive frosted-glass sentence / phrase stage */}
               {renderedLine && (
                 <div
                   className={cn(
-                    'pointer-events-auto inline-flex max-w-full flex-col gap-2 rounded-2xl border border-white/15 bg-[#07111A]/60 px-4 py-3.5 shadow-[0_10px_32px_rgba(0,0,0,0.4)] backdrop-blur-md sm:px-5 sm:py-4',
+                    'pointer-events-auto inline-flex max-w-full flex-col gap-2 rounded-2xl border bg-[#07111A]/60 px-4 py-3.5 shadow-[0_10px_32px_rgba(0,0,0,0.4)] backdrop-blur-md sm:px-5 sm:py-4',
+                    renderedLine.kind === 'sentence' ? 'border-white/15' : 'border-dashed border-[#C8A86B]/45',
                     inCoupleTwo && 'sm:items-end sm:text-right',
                   )}
                 >
+                  <div className={cn('flex items-center gap-2', inCoupleTwo && 'sm:justify-end')}>
+                    <span
+                      className="rounded-full border border-[#C8A86B]/30 bg-[#C8A86B]/10 px-2 py-0.5 text-[10px] font-medium tracking-wide text-[#F2DCAB]"
+                      style={{ fontFamily: skFont }}
+                    >
+                      {toScript(renderedLine.category, sc)}
+                    </span>
+                    {renderedLine.kind !== 'sentence' && (
+                      <span className="font-mono text-[9.5px] tracking-[0.12em] text-white/55 uppercase">
+                        {renderedLine.kind === 'noun' ? 'Nominal phrase' : 'Phrase'}
+                      </span>
+                    )}
+                  </div>
                   <div
                     className={cn(
                       'flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[#FFFAEA]',
@@ -993,14 +1027,21 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                     style={{ fontFamily: skFont }}
                     lang="sa"
                   >
-                    <span>{renderedLine.actorSc}</span>
-                    {renderedLine.receiverSc && (
-                      <span className="text-[#F2DCAB]">{renderedLine.receiverSc}</span>
-                    )}
-                    <span>
-                      {renderedLine.stemSc}
-                      <span className="font-bold text-[#F07A57]">{renderedLine.endSc}</span>
-                    </span>
+                    {renderedLine.tokens.map((tok, idx) => (
+                      <span
+                        key={idx}
+                        className={cn((tok.role === 'object' || tok.role === 'recipient') && 'text-[#F2DCAB]')}
+                      >
+                        {tok.stemSc !== undefined ? (
+                          <>
+                            {tok.stemSc}
+                            <span className="font-bold text-[#F07A57]">{tok.endSc}</span>
+                          </>
+                        ) : (
+                          tok.devaSc
+                        )}
+                      </span>
+                    ))}
                     <StorySpeak text={renderedLine.fullDeva} />
                   </div>
                   <div className={cn('flex flex-wrap items-baseline gap-x-3 gap-y-1', inCoupleTwo && 'sm:justify-end')}>
@@ -1016,7 +1057,91 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                       )}
                     >
                       {renderedLine.en}
+                      {renderedLine.reading && (
+                        <small data-reading={renderedLine.reading.id} className="mt-1 block text-xs font-sans normal-case tracking-normal text-white/80">
+                          {renderedLine.reading.text}
+                        </small>
+                      )}
                     </span>
+                    {(proTip || renderedLine.tokens.length > 0) && (
+                      <div ref={tipRef} className="relative inline-flex items-center">
+                        <button
+                          type="button"
+                          onClick={() => setTipOpen((v) => !v)}
+                          aria-expanded={tipOpen}
+                          aria-label={proTip ? `Example for ${proTip.title}` : 'Word breakdown'}
+                          title={proTip ? proTip.title : 'Word-by-word grammar'}
+                          className={cn(
+                            'inline-flex size-5 items-center justify-center rounded-full border text-[11px] font-semibold transition-all duration-150 active:scale-95',
+                            tipOpen
+                              ? 'border-[#C8A86B] bg-[#C8A86B] text-[#0B0A09]'
+                              : 'border-white/30 bg-white/10 text-[#C8A86B] hover:border-[#C8A86B]',
+                          )}
+                        >
+                          i
+                        </button>
+
+                        {tipOpen && (
+                          <div
+                            role="dialog"
+                            aria-label={proTip ? proTip.title : 'Word breakdown'}
+                            className={cn(
+                              'absolute top-full z-50 mt-2.5 w-[min(340px,84vw)] rounded-xl border border-[#C8A86B]/40 bg-[#07111A]/95 p-3.5 text-left text-xs text-[#F7F5F0] shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl',
+                              inCoupleTwo ? 'right-0' : 'left-0 sm:left-1/2 sm:-translate-x-1/2',
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-[10px] font-semibold tracking-[0.1em] text-[#C8A86B] uppercase">
+                                {proTip ? proTip.title : renderedLine.category}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setTipOpen(false)}
+                                aria-label="Close example"
+                                className="rounded px-1 text-[11px] text-white/60 hover:text-white"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                            {renderedLine.tokens.length > 0 && (
+                              <div className="mt-2 space-y-1 border-b border-white/10 pb-2">
+                                {renderedLine.tokens.map((tok, idx) => (
+                                  <div key={idx} className="flex items-baseline justify-between gap-2 text-[11.5px]">
+                                    <span className="font-medium text-[#FFFAEA]" style={{ fontFamily: skFont }} lang="sa">
+                                      {tok.devaSc}
+                                    </span>
+                                    <span className="text-right text-white/65">{tok.grammar}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {proTip && (
+                              <>
+                                <p className="mt-1.5 text-[12px] leading-snug text-white/85">
+                                  {proTip.rule}
+                                </p>
+                                <div className="mt-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-2">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-[14.5px] font-medium text-[#FFFAEA]" style={{ fontFamily: skFont }} lang="sa">
+                                      {toScript(proTip.exampleSa, sc)}
+                                    </span>
+                                    <StorySpeak text={proTip.exampleSa} />
+                                  </div>
+                                  {tr && (
+                                    <div className="mt-0.5 font-serif text-[11.5px] italic text-white/70">
+                                      {iast(proTip.exampleSa)}
+                                    </div>
+                                  )}
+                                  <div className="mt-1 text-[11.5px] text-[#F2DCAB]">
+                                    {proTip.exampleGloss}
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {pairedLine && (
                     <div className={cn('mt-1 flex flex-col gap-1 border-t border-white/15 pt-2.5', inCoupleTwo && 'sm:items-end')}>
@@ -1061,12 +1186,23 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
       {/* Redesigned ultra-slim hairline footer (visible only in Steps 2-7) */}
       <StoryFooter
         visible={footerVisible}
-        per={sPer}
-        num={sNum}
-        gen={sGen}
+        activeVerbKey={activeVerbKey}
+        subjectKind={subjectKind}
+        per={ePer}
+        num={eNum}
+        gen={eGen}
         when={sWhen}
         onChange={handleFooterChange}
         disabledWhens={disabledWhens}
+        moreOpen={moreOpen}
+        onToggleMore={() => {
+          const next = !moreOpen
+          writeStored(MORE_KEY, next ? '1' : '0')
+          if (!next) setConv(DEFAULT_CONV)
+        }}
+        conv={sanitizedConv}
+        onChangeConv={setConv}
+        availability={availability}
       />
 
       <StoryBelowSection />

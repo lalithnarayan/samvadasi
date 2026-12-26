@@ -38,6 +38,9 @@ const shift = (c: string, d: number) => {
 }
 const isMat = (c?: string) => !!c && c.charCodeAt(0) >= 0x093e && c.charCodeAt(0) <= 0x094d
 
+// Tamil has no letters for ऋ ॠ ऌ: a plain block shift would give unassigned code points (boxes on screen)
+const TAMIL_R: Record<string, string> = { 'ृ': '்ரு', 'ॄ': '்ரூ', ऋ: 'ரு', ॠ: 'ரூ', ऌ: 'லு' }
+
 const HOMORGANIC_NASAL_RE = /ङ्(?=[कखगघ])|ञ्(?=[चछजझ])|ण्(?=[टठडढ])|न्(?=[तथदध])|म्(?=[पफबभ])/g
 
 export function toScript(s: string, sc: ScriptId): string {
@@ -54,9 +57,8 @@ export function toScript(s: string, sc: ScriptId): string {
     const c = s[i], n = s[i + 1]
     if (TSUP[c]) {
       const b = shift(TSUP[c][0], 0x280), sup = TSUP[c][1]
-      if (isMat(n)) { o += b + (n === 'ृ' ? '்ரு' : shift(n, 0x280)) + sup; i++ } else o += b + sup
-    } else if (c === 'ृ') o += '்ரு'
-    else if (c === 'ऋ') o += 'ரு'
+      if (isMat(n)) { o += b + (TAMIL_R[n] ?? shift(n, 0x280)) + sup; i++ } else o += b + sup
+    } else if (TAMIL_R[c]) o += TAMIL_R[c]
     else if (c === 'ं') o += 'ம்'
     else if (c === 'ः') o += 'ஃ'
     else o += shift(c, 0x280)
