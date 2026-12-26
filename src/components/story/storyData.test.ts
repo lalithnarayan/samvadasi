@@ -129,11 +129,18 @@ describe('storyData & storyI18n', () => {
     })
   })
 
-  it('returns localized copy and glosses for en, te, kn, and ta', () => {
+  it('returns localized copy and glosses for en, te, kn, and ta with person/gender agreement', () => {
     for (const lang of ['en', 'te', 'kn', 'ta'] as const) {
       expect(STORY_COPY[lang].heroTitle.length).toBeGreaterThan(5)
       expect(localizedStoryGloss(lang, 'khad', 'p', 0, 'f', 'lat').length).toBeGreaterThan(3)
       expect(localizedStoryGloss(lang, 'pat', 'p', 0, 'm', 'lat').length).toBeGreaterThan(3)
     }
+    expect(localizedStoryGloss('te', 'khad', 'u', 0, 'm', 'lat')).toBe('నేను తింటున్నాను')
+    expect(localizedStoryGloss('te', 'khad', 'p', 0, 'f', 'lat')).toBe('ఆమె తింటోంది')
+    expect(localizedStoryGloss('te', 'khad', 'p', 0, 'm', 'lat')).toBe('అతను తింటున్నాడు')
+    expect(localizedStoryGloss('kn', 'khad', 'u', 0, 'm', 'lat')).toBe('ನಾನು ತಿನ್ನುತ್ತೇನೆ')
+    expect(localizedStoryGloss('ta', 'khad', 'u', 0, 'm', 'lat')).toBe('நான் சாப்பிடுகிறேன்')
+    expect(adjectiveLine('calm', 'p', 0, 'f', 'lat', 'te').en).toBe('ఆమె శాంతంగా ఉంది')
+    expect(adjectiveLine('calm', 'p', 0, 'm', 'lat', 'te').en).toBe('అతను శాంతంగా ఉన్నాడు')
   })
 })

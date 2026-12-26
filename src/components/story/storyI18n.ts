@@ -182,9 +182,9 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
     adjHappy: 'பெயரடை · மகிழ்ச்சி',
     adjCalm: 'பெயரடை · அமைதி',
     learnEyebrow: 'கற்க',
-    learnTitle: 'பூஜ்யத்திலிருந்து தொடங்குங்கள்',
+    learnTitle: 'பூஜ்ஜியத்திலிருந்து தொடங்குங்கள்',
     learnBody: 'முதல் வாக்கியத்திலிருந்து அன்றாட உரையாடல் வரை முப்பது சிறிய படிகள்.',
-    learnCta: 'பூஜ்யத்திலிருந்து தொடங்குங்கள் →',
+    learnCta: 'பூஜ்ஜியத்திலிருந்து தொடங்குங்கள் →',
     practiseEyebrow: 'பயிற்சி',
     practisePrompt: '"நீ சாப்பிடுகிறாய்" என்பதற்கான சரியான முடிவைத் தேர்ந்தெடுக்கவும்:',
     practiseCorrect: 'சரி — tvaṃ khādasi (त्वम् खादसि) = நீ சாப்பிடுகிறாய்.',
@@ -193,7 +193,7 @@ export const STORY_COPY: Record<Lang, StoryCopy> = {
     faq1Q: 'தேவநாகரி படிக்கத் தெரிய வேண்டுமா?',
     faq1A: 'தேவையில்லை. கற்றுக்கொள்வது நல்லது, இங்கேயே கற்றுக்கொள்ளலாம்.',
     faq2Q: 'எனக்கு சமஸ்கிருதம் சுத்தமாகத் தெரியாது. தொடங்கலாமா?',
-    faq2A: 'ஆம். பூஜ்யத்திலிருந்து தொடங்குங்கள்.',
+    faq2A: 'ஆம். பூஜ்ஜியத்திலிருந்து தொடங்குங்கள்.',
     personSingle: 'நான்',
   },
 }
@@ -228,79 +228,145 @@ const MANGO_GLOSS: Record<Lang, [string, string, string]> = {
   ta: ['மாம்பழம்', 'இரண்டு மாம்பழங்கள்', 'மாம்பழங்கள்'],
 }
 
-// [past, present-non3sg, present-3sg, future]
-const VERB_GLOSS_LOC: Record<Lang, Record<StoryVerbKey, [string, string, string, string]>> = {
-  en: {
-    khad: ['ate', 'eat', 'eats', 'will eat'],
-    pat: ['fell', 'fall', 'falls', 'will fall'],
-    stha: ['stood', 'stand', 'stands', 'will stand'],
-    pracch: ['asked', 'ask', 'asks', 'will ask'],
-    upavish: ['sat', 'sit', 'sits', 'will sit'],
-    has: ['laughed', 'laugh', 'laughs', 'will laugh'],
-    da: ['gave', 'give', 'gives', 'will give'],
-    grah: ['caught', 'catch', 'catches', 'will catch'],
-    vad: ['talked', 'talk', 'talks', 'will talk'],
-    drish: ['looked', 'look', 'looks', 'will look'],
-    kship: ['threw', 'throw', 'throws', 'will throw'],
-  },
-  te: {
-    khad: ['తిన్నారు', 'తింటున్నారు', 'తింటుంది / తింటాడు', 'తింటారు'],
-    pat: ['పడింది', 'పడుతున్నాయి', 'పడుతుంది', 'పడుతుంది'],
-    stha: ['నిలబడ్డారు', 'నిలబడ్డారు', 'నిలబడింది', 'నిలబడతారు'],
-    pracch: ['అడిగారు', 'అడుగుతున్నారు', 'అడుగుతోంది', 'అడుగుతారు'],
-    upavish: ['కూర్చున్నారు', 'కూర్చున్నారు', 'కూర్చున్నాడు', 'కూర్చుంటారు'],
-    has: ['నవ్వారు', 'నవ్వుతున్నారు', 'నవ్వుతోంది', 'నవ్వుతారు'],
-    da: ['ఇచ్చారు', 'ఇస్తున్నారు', 'ఇస్తోంది', 'ఇస్తారు'],
-    grah: ['పట్టుకున్నారు', 'పట్టుకుంటున్నారు', 'పట్టుకుంటోంది', 'పట్టుకుంటారు'],
-    vad: ['మాట్లాడారు', 'మాట్లాడుతున్నారు', 'మాట్లాడుతోంది', 'మాట్లాడతారు'],
-    drish: ['చూశారు', 'చూస్తున్నారు', 'చూస్తోంది', 'చూస్తారు'],
-    kship: ['విసిరారు', 'విసురుతున్నారు', 'విసురుతోంది', 'విసురుతారు'],
-  },
-  kn: {
-    khad: ['ತಿಂದರು', 'ತಿನ್ನುತ್ತಿದ್ದಾರೆ', 'ತಿನ್ನುತ್ತಾಳೆ / ತಿನ್ನುತ್ತಾನೆ', 'ತಿನ್ನುತ್ತಾರೆ'],
-    pat: ['ಬಿತ್ತು', 'ಬೀಳುತ್ತಿವೆ', 'ಬೀಳುತ್ತದೆ', 'ಬೀಳುತ್ತದೆ'],
-    stha: ['ನಿಂತರು', 'ನಿಂತಿದ್ದಾರೆ', 'ನಿಂತಿದ್ದಾಳೆ', 'ನಿಲ್ಲುತ್ತಾರೆ'],
-    pracch: ['ಕೇಳಿದರು', 'ಕೇಳುತ್ತಿದ್ದಾರೆ', 'ಕೇಳುತ್ತಾಳೆ', 'ಕೇಳುತ್ತಾರೆ'],
-    upavish: ['ಕುಳಿತರು', 'ಕುಳಿತಿದ್ದಾರೆ', 'ಕುಳಿತಿದ್ದಾನೆ', 'ಕೂರುತ್ತಾರೆ'],
-    has: ['ನಕ್ಕರು', 'ನಗುತ್ತಿದ್ದಾರೆ', 'ನಗುತ್ತಾಳೆ', 'ನಗುತ್ತಾರೆ'],
-    da: ['ಕೊಟ್ಟರು', 'ಕೊಡುತ್ತಿದ್ದಾರೆ', 'ಕೊಡುತ್ತಾಳೆ', 'ಕೊಡುತ್ತಾರೆ'],
-    grah: ['ಹಿಡಿದರು', 'ಹಿಡಿಯುತ್ತಿದ್ದಾರೆ', 'ಹಿಡಿಯುತ್ತಾಳೆ', 'ಹಿಡಿಯುತ್ತಾರೆ'],
-    vad: ['ಮಾತಾಡಿದರು', 'ಮಾತಾಡುತ್ತಿದ್ದಾರೆ', 'ಮಾತಾಡುತ್ತಾಳೆ', 'ಮಾತಾಡುತ್ತಾರೆ'],
-    drish: ['ನೋಡಿದರು', 'ನೋಡುತ್ತಿದ್ದಾರೆ', 'ನೋಡುತ್ತಾಳೆ', 'ನೋಡುತ್ತಾರೆ'],
-    kship: ['ಎಸೆದರು', 'ಎಸೆಯುತ್ತಿದ್ದಾರೆ', 'ಎಸೆಯುತ್ತಾಳೆ', 'ಎಸೆಯುತ್ತಾರೆ'],
-  },
-  ta: {
-    khad: ['சாப்பிட்டார்', 'சாப்பிடுகிறார்கள்', 'சாப்பிடுகிறாள் / சாப்பிடுகிறான்', 'சாப்பிடுவார்'],
-    pat: ['விழுந்தது', 'விழுகின்றன', 'விழுகிறது', 'விழும்'],
-    stha: ['நின்றார்', 'நிற்கிறார்கள்', 'நிற்கிறாள்', 'நிற்பார்'],
-    pracch: ['கேட்டார்', 'கேட்கிறார்கள்', 'கேட்கிறாள்', 'கேட்பார்'],
-    upavish: ['அமர்ந்தார்', 'அமர்ந்திருக்கிறார்கள்', 'அமர்ந்திருக்கிறான்', 'அமர்வார்'],
-    has: ['சிரித்தார்', 'சிரிக்கிறார்கள்', 'சிரிக்கிறாள்', 'சிரிப்பார்'],
-    da: ['கொடுத்தார்', 'கொடுக்கிறார்கள்', 'கொடுக்கிறாள்', 'கொடுப்பார்'],
-    grah: ['பிடித்தார்', 'பிடிக்கிறார்கள்', 'பிடிக்கிறாள்', 'பிடிப்பார்'],
-    vad: ['பேசினார்', 'பேசுகிறார்கள்', 'பேசுகிறாள்', 'பேசுவார்'],
-    drish: ['பார்த்தார்', 'பார்க்கிறார்கள்', 'பார்க்கிறாள்', 'பார்ப்பார்'],
-    kship: ['வீசினார்', 'வீசுகிறார்கள்', 'வீசுகிறாள்', 'வீசுவார்'],
-  },
+// 0: 1s (I), 1: 1p (we), 2: 2s (you), 3: 2p (you all), 4: 3sm (he), 5: 3sf (she), 6: 3p (they)
+function personSlot(per: StoryPerson, num: Num, gen: Gender): number {
+  if (per === 'u') return num === 0 ? 0 : 1
+  if (per === 'm') return num === 0 ? 2 : 3
+  if (num > 0) return 6
+  return gen === 'm' ? 4 : 5
 }
 
-export const ADJ_GLOSS_LOC: Record<Lang, Record<'happy' | 'calm', [string, string, string]>> = {
-  en: {
-    happy: ['was happy', 'is happy', 'will be happy'],
-    calm: ['was calm', 'is calm', 'will be calm'],
-  },
-  te: {
-    happy: ['సంతోషంగా ఉన్నారు', 'సంతోషంగా ఉంది / ఉన్నాడు', 'సంతోషంగా ఉంటారు'],
-    calm: ['శాంతంగా ఉన్నారు', 'శాంతంగా ఉంది / ఉన్నాడు', 'శాంతంగా ఉంటారు'],
-  },
-  kn: {
-    happy: ['ಸಂತೋಷವಾಗಿದ್ದರು', 'ಸಂತೋಷವಾಗಿದ್ದಾಳೆ / ಆಗಿದ್ದಾನೆ', 'ಸಂತೋಷವಾಗಿರುತ್ತಾರೆ'],
-    calm: ['ಶಾಂತವಾಗಿದ್ದರು', 'ಶಾಂತವಾಗಿದ್ದಾಳೆ / ಆಗಿದ್ದಾನೆ', 'ಶಾಂತವಾಗಿರುತ್ತಾರೆ'],
-  },
-  ta: {
-    happy: ['மகிழ்ச்சியாக இருந்தார்', 'மகிழ்ச்சியாக இருக்கிறாள் / இருக்கிறான்', 'மகிழ்ச்சியாக இருப்பார்'],
-    calm: ['அமைதியாக இருந்தார்', 'அமைதியாக இருக்கிறாள் / இருக்கிறான்', 'அமைதியாக இருப்பார்'],
-  },
+const TE_PAST_END = ['ను', 'ం', 'వు', 'రు', 'డు', 'ది', 'రు'] as const
+const TE_PRES_END = ['న్నాను', 'న్నాం', 'న్నావు', 'న్నారు', 'న్నాడు', 'ంది', 'న్నారు'] as const
+const TE_FUT_END = ['ను', 'ం', 'వు', 'రు', 'డు', 'ంది', 'రు'] as const
+
+type IndicVerbStems = { past: string; pres: string; fut: string; pres3sf?: string; fut3sf?: string }
+
+const TE_VERBS: Record<Exclude<StoryVerbKey, 'pat'>, IndicVerbStems> = {
+  khad: { past: 'తిన్నా', pres: 'తింటు', fut: 'తింటా', pres3sf: 'తింటోంది', fut3sf: 'తింటుంది' },
+  stha: { past: 'నిలబడ్డా', pres: 'నిలబడుతు', fut: 'నిలబడతా', pres3sf: 'నిలబడుతోంది', fut3sf: 'నిలబడుతుంది' },
+  pracch: { past: 'అడిగా', pres: 'అడుగుతు', fut: 'అడుగుతా', pres3sf: 'అడుగుతోంది', fut3sf: 'అడుగుతుంది' },
+  upavish: { past: 'కూర్చున్నా', pres: 'కూర్చుంటు', fut: 'కూర్చుంటా', pres3sf: 'కూర్చుంటోంది', fut3sf: 'కూర్చుంటుంది' },
+  has: { past: 'నవ్వా', pres: 'నవ్వుతు', fut: 'నవ్వుతా', pres3sf: 'నవ్వుతోంది', fut3sf: 'నవ్వుతుంది' },
+  da: { past: 'ఇచ్చా', pres: 'ఇస్తు', fut: 'ఇస్తా', pres3sf: 'ఇస్తోంది', fut3sf: 'ఇస్తుంది' },
+  grah: { past: 'పట్టుకున్నా', pres: 'పట్టుకుంటు', fut: 'పట్టుకుంటా', pres3sf: 'పట్టుకుంటోంది', fut3sf: 'పట్టుకుంటుంది' },
+  vad: { past: 'మాట్లాడా', pres: 'మాట్లాడుతు', fut: 'మాట్లాడతా', pres3sf: 'మాట్లాడుతోంది', fut3sf: 'మాట్లాడుతుంది' },
+  drish: { past: 'చూశా', pres: 'చూస్తు', fut: 'చూస్తా', pres3sf: 'చూస్తోంది', fut3sf: 'చూస్తుంది' },
+  kship: { past: 'విసిరా', pres: 'విసురుతు', fut: 'విసురుతా', pres3sf: 'విసురుతోంది', fut3sf: 'విసురుతుంది' },
+}
+
+const KN_PAST_END = ['ೆನು', 'ೆವು', 'ೆ', 'ಿರಿ', 'ನು', 'ಳು', 'ರು'] as const
+const KN_PRES_END = ['ೇನೆ', 'ೇವೆ', 'ೀಯಾ', 'ೀರಿ', 'ಾನೆ', 'ಾಳೆ', 'ಾರೆ'] as const
+const KN_VERBS: Record<Exclude<StoryVerbKey, 'pat'>, IndicVerbStems> = {
+  khad: { past: 'ತಿಂದ', pres: 'ತಿನ್ನುತ್ತ', fut: 'ತಿನ್ನುವ' },
+  stha: { past: 'ನಿಂತ', pres: 'ನಿಲ್ಲುತ್ತ', fut: 'ನಿಲ್ಲುವ' },
+  pracch: { past: 'ಕೇಳಿದ', pres: 'ಕೇಳುತ್ತ', fut: 'ಕೇಳುವ' },
+  upavish: { past: 'ಕುಳಿತ', pres: 'ಕೂರುತ್ತ', fut: 'ಕೂರುವ' },
+  has: { past: 'ನಕ್ಕ', pres: 'ನಗುತ್ತ', fut: 'ನಗುವ' },
+  da: { past: 'ಕೊಟ್ಟ', pres: 'ಕೊಡುತ್ತ', fut: 'ಕೊಡುವ' },
+  grah: { past: 'ಹಿಡಿದ', pres: 'ಹಿಡಿಯುತ್ತ', fut: 'ಹಿಡಿಯುವ' },
+  vad: { past: 'ಮಾತಾಡಿದ', pres: 'ಮಾತಾಡುತ್ತ', fut: 'ಮಾತಾಡುವ' },
+  drish: { past: 'ನೋಡಿದ', pres: 'ನೋಡುತ್ತ', fut: 'ನೋಡುವ' },
+  kship: { past: 'ಎಸೆದ', pres: 'ಎಸೆಯುತ್ತ', fut: 'ಎಸೆಯುವ' },
+}
+
+const TA_END = ['ேன்', 'ோம்', 'ாய்', 'ீர்கள்', 'ான்', 'ாள்', 'ார்கள்'] as const
+const TA_VERBS: Record<Exclude<StoryVerbKey, 'pat'>, IndicVerbStems> = {
+  khad: { past: 'சாப்பிட்ட', pres: 'சாப்பிடுகிற', fut: 'சாப்பிடுவ' },
+  stha: { past: 'நின்ற', pres: 'நிற்கிற', fut: 'நிற்ப' },
+  pracch: { past: 'கேட்ட', pres: 'கேட்கிற', fut: 'கேட்ப' },
+  upavish: { past: 'அமர்ந்த', pres: 'அமர்கிற', fut: 'அமர்வ' },
+  has: { past: 'சிரித்த', pres: 'சிரிக்கிற', fut: 'சிரிப்ப' },
+  da: { past: 'கொடுத்த', pres: 'கொடுக்கிற', fut: 'கொடுப்ப' },
+  grah: { past: 'பிடித்த', pres: 'பிடிக்கிற', fut: 'பிடிப்ப' },
+  vad: { past: 'பேசின', pres: 'பேசுகிற', fut: 'பேசுவ' },
+  drish: { past: 'பார்த்த', pres: 'பார்க்கிற', fut: 'பார்ப்ப' },
+  kship: { past: 'வீசின', pres: 'வீசுகிற', fut: 'வீசுவ' },
+}
+
+const PAT_LOC: Record<Exclude<Lang, 'en'>, { sg: [string, string, string]; pl: [string, string, string] }> = {
+  te: { sg: ['పడింది', 'పడుతోంది', 'పడుతుంది'], pl: ['పడ్డాయి', 'పడుతున్నాయి', 'పడతాయి'] },
+  kn: { sg: ['ಬಿತ್ತು', 'ಬೀಳುತ್ತಿದೆ', 'ಬೀಳುತ್ತದೆ'], pl: ['ಬಿದ್ದವು', 'ಬೀಳುತ್ತಿವೆ', 'ಬೀಳುತ್ತವೆ'] },
+  ta: { sg: ['விழுந்தது', 'விழுகிறது', 'விழும்'], pl: ['விழுந்தன', 'விழுகின்றன', 'விழும்'] },
+}
+
+// [past, present-non3sg, present-3sg, future]
+const VERB_GLOSS_EN: Record<StoryVerbKey, [string, string, string, string]> = {
+  khad: ['ate', 'eat', 'eats', 'will eat'],
+  pat: ['fell', 'fall', 'falls', 'will fall'],
+  stha: ['stood', 'stand', 'stands', 'will stand'],
+  pracch: ['asked', 'ask', 'asks', 'will ask'],
+  upavish: ['sat', 'sit', 'sits', 'will sit'],
+  has: ['laughed', 'laugh', 'laughs', 'will laugh'],
+  da: ['gave', 'give', 'gives', 'will give'],
+  grah: ['caught', 'catch', 'catches', 'will catch'],
+  vad: ['talked', 'talk', 'talks', 'will talk'],
+  drish: ['looked', 'look', 'looks', 'will look'],
+  kship: ['threw', 'throw', 'throws', 'will throw'],
+}
+
+function conjugateIndicVerb(lang: Exclude<Lang, 'en'>, verbKey: Exclude<StoryVerbKey, 'pat'>, slot: number, when: StoryWhen): string {
+  if (lang === 'te') {
+    const v = TE_VERBS[verbKey]
+    if (when === 'lan') return `${v.past}${TE_PAST_END[slot]}`
+    if (when === 'lrt') return slot === 5 && v.fut3sf ? v.fut3sf : `${v.fut}${TE_FUT_END[slot]}`
+    return slot === 5 && v.pres3sf ? v.pres3sf : `${v.pres}${TE_PRES_END[slot]}`
+  }
+  if (lang === 'kn') {
+    const v = KN_VERBS[verbKey]
+    if (when === 'lan') return `${v.past}${KN_PAST_END[slot]}`
+    if (when === 'lrt') return `${v.fut}${KN_PAST_END[slot]}`
+    return `${v.pres}${KN_PRES_END[slot]}`
+  }
+  const v = TA_VERBS[verbKey]
+  const stem = when === 'lan' ? v.past : when === 'lrt' ? v.fut : v.pres
+  return `${stem}${TA_END[slot]}`
+}
+
+export function localizedAdjGloss(
+  lang: Lang,
+  adjKey: 'happy' | 'calm',
+  per: StoryPerson,
+  num: Num,
+  gen: Gender,
+  when: StoryWhen,
+): string {
+  if (lang === 'en') {
+    const subj = PRONOUN_GLOSS.en[per][gen][num]
+    const cop =
+      when === 'lan'
+        ? (per === 'u' || per === 'p') && num === 0 ? 'was' : 'were'
+        : when === 'lrt'
+          ? 'will be'
+          : per === 'u' && num === 0 ? 'am' : per === 'p' && num === 0 ? 'is' : 'are'
+    const line = `${subj} ${cop} ${adjKey}`
+    return line.charAt(0).toUpperCase() + line.slice(1)
+  }
+  const slot = personSlot(per, num, gen)
+  const pWord = PRONOUN_GLOSS[lang][per][gen][num]
+  if (lang === 'te') {
+    const adj = adjKey === 'happy' ? 'సంతోషంగా' : 'శాంతంగా'
+    const cop =
+      when === 'lan'
+        ? `ఉన్నా${TE_PAST_END[slot]}`
+        : when === 'lrt'
+          ? slot === 5 ? 'ఉంటుంది' : `ఉంటా${TE_FUT_END[slot]}`
+          : slot === 5 ? 'ఉంది' : `ఉ${TE_PRES_END[slot]}`
+    return `${pWord} ${adj} ${cop}`
+  }
+  if (lang === 'kn') {
+    const adj = adjKey === 'happy' ? 'ಸಂತೋಷವಾಗಿ' : 'ಶಾಂತವಾಗಿ'
+    const cop =
+      when === 'lan'
+        ? `ಇದ್ದ${KN_PAST_END[slot]}`
+        : when === 'lrt'
+          ? `ಇರುವ${KN_PAST_END[slot]}`
+          : `ಇದ್ದ${KN_PRES_END[slot]}`
+    return `${pWord} ${adj}${cop}`
+  }
+  const adj = adjKey === 'happy' ? 'மகிழ்ச்சியாக' : 'அமைதியாக'
+  const stem = when === 'lan' ? 'இருந்த' : when === 'lrt' ? 'இருப்ப' : 'இருக்கிற'
+  return `${pWord} ${adj} ${stem}${TA_END[slot]}`
 }
 
 export function localizedStoryGloss(
@@ -311,12 +377,23 @@ export function localizedStoryGloss(
   gen: Gender,
   when: StoryWhen,
 ): string {
-  const v = VERB_GLOSS_LOC[lang][verbKey]
-  const vWord = when === 'lan' ? v[0] : when === 'lrt' ? v[3] : per === 'p' && num === 0 ? v[2] : v[1]
   if (verbKey === 'pat') {
+    if (lang === 'en') {
+      const v = VERB_GLOSS_EN.pat
+      const vWord = when === 'lan' ? v[0] : when === 'lrt' ? v[3] : num === 0 ? v[2] : v[1]
+      return `${MANGO_GLOSS.en[num]} ${vWord}`
+    }
+    const tIdx = when === 'lan' ? 0 : when === 'lrt' ? 2 : 1
+    const vWord = num === 0 ? PAT_LOC[lang].sg[tIdx] : PAT_LOC[lang].pl[tIdx]
     return `${MANGO_GLOSS[lang][num]} ${vWord}`
   }
   const pWord = PRONOUN_GLOSS[lang][per][gen][num]
-  const line = `${pWord} ${vWord}`
-  return lang === 'en' ? line.charAt(0).toUpperCase() + line.slice(1) : line
+  if (lang === 'en') {
+    const v = VERB_GLOSS_EN[verbKey]
+    const vWord = when === 'lan' ? v[0] : when === 'lrt' ? v[3] : per === 'p' && num === 0 ? v[2] : v[1]
+    const line = `${pWord} ${vWord}`
+    return line.charAt(0).toUpperCase() + line.slice(1)
+  }
+  const vWord = conjugateIndicVerb(lang, verbKey, personSlot(per, num, gen), when)
+  return `${pWord} ${vWord}`
 }

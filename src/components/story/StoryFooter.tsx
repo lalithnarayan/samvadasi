@@ -32,9 +32,11 @@ export function StoryFooter({ visible, per, num, gen, when, onChange, disabledWh
     { id: 'p', label: t('per.p') },
   ]
 
-  const group = 'inline-flex items-center gap-0.5'
-  const btn =
-    'min-h-[28px] sm:min-h-[32px] rounded-full px-2 sm:px-2.5 font-mono text-[10.5px] sm:text-[11px] tracking-[0.04em] sm:tracking-[0.06em] transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]'
+  const group = 'inline-flex flex-wrap items-center gap-0.5'
+  const btn = cn(
+    'min-h-8 whitespace-nowrap rounded-full px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
+    lang === 'en' ? 'font-mono tracking-wide' : 'font-sans tracking-normal',
+  )
   const onCls = 'bg-[#FFFAEA] text-[#0B0A09] font-semibold'
   const offCls = 'text-white/75 hover:bg-white/10 hover:text-white'
 

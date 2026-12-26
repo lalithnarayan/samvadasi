@@ -1,6 +1,6 @@
 import { cellFor, subject, type DhatuLite, type Gender, type Num, type PersonId } from '@/lib/grammar'
 import type { Lang } from '@/lib/i18n'
-import { ADJ_GLOSS_LOC, localizedStoryGloss } from './storyI18n'
+import { localizedAdjGloss, localizedStoryGloss } from './storyI18n'
 
 export type StoryPerson = Extract<PersonId, 'u' | 'm' | 'p'>
 export type StoryWhen = 'lan' | 'lat' | 'lrt'
@@ -199,14 +199,7 @@ export function adjectiveLine(
   const { stem, end } = safeSplit(spec.base, rawEnd)
   const copula = when === 'lan' ? 'आसीत्' : when === 'lrt' ? 'भविष्यति' : ''
   const fullDeva = copula ? `${subj.sk} ${adjFull} ${copula}` : `${subj.sk} ${adjFull}`
-  const tIdx = when === 'lan' ? 0 : when === 'lrt' ? 2 : 1
-  let glossVerb = ADJ_GLOSS_LOC[lang][adjKey][tIdx]
-  if (lang === 'en') {
-    const word = adjKey
-    if (when === 'lan') glossVerb = per === 'u' && num === 0 ? `was ${word}` : num === 0 && per === 'p' ? `was ${word}` : `were ${word}`
-    else if (when === 'lat') glossVerb = per === 'u' && num === 0 ? `am ${word}` : num === 0 && per === 'p' ? `is ${word}` : `are ${word}`
-  }
-  const en = lang === 'en' ? `${subj.en} ${glossVerb}` : glossVerb
+  const en = localizedAdjGloss(lang, adjKey, per, num, gen, when)
   return {
     pronoun: subj.sk,
     stem,

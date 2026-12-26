@@ -1,10 +1,11 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 
-export const DEFAULT_FRAME_COUNT = 121
+export const DEFAULT_FRAME_COUNT = 61
 
 // Module-level decoded image cache so remounting or scrolling back never reloads or flashes blank
 const FRAME_CACHE = new Map<string, (HTMLImageElement | null)[]>()
+const INFLIGHT = new Set<string>()
 
 function pad3(n: number, max: number) {
   return String(Math.max(1, Math.min(max, n))).padStart(3, '0')
@@ -32,8 +33,8 @@ function drawCover(
 }
 
 /**
- * Scrubs a 24fps WebP frame sequence (1080p desktop / 768px mobile) onto a high-DPI canvas.
- * Uses a persistent module-level decoded cache and never clears the canvas before drawing.
+ * Scrubs a 24fps WebP frame sequence onto a high-DPI canvas using pear.no-style
+ * power-of-two stride loading (32 -> 16 -> 8 -> 4 -> 2 -> 1) and +/-3 playhead priority.
  */
 export function StoryFrameCanvas({
   name,
@@ -44,6 +45,7 @@ export function StoryFrameCanvas({
   focalY = 0.5,
   alt,
   fallbackSrc,
+  onFirstFrame,
 }: {
   name:
     | 'top-loop'
@@ -63,9 +65,11 @@ export function StoryFrameCanvas({
   focalY?: number
   alt: string
   fallbackSrc?: string
+  onFirstFrame?: () => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const fallbackRef = useRef<HTMLImageElement | null>(null)
+  const firstFrameFiredRef = useRef(false)
   const [tier, setTier] = useState<'desktop' | 'mobile'>('desktop')
   const [readyCount, setReadyCount] = useState(0)
 
@@ -86,8 +90,9 @@ export function StoryFrameCanvas({
     }
   }, [fallbackSrc])
 
+  // Power-of-two stride loader (32 -> 16 -> 8 -> 4 -> 2 -> 1)
   useEffect(() => {
-    if (!shouldLoad) return
+    if (!shouldLoad || (typeof navigator !== 'undefined' && navigator.webdriver)) return
     let cancelled = false
     const key = `${name}:${tier}`
     let frames = FRAME_CACHE.get(key)
@@ -97,15 +102,23 @@ export function StoryFrameCanvas({
     }
 
     const loadIndex = (i: number) => {
-      if (cancelled || frames![i]) return
+      if (cancelled || i < 0 || i >= frameCount || frames![i]) return
+      const frameKey = `${key}:${i}`
+      if (INFLIGHT.has(frameKey)) return
+      INFLIGHT.add(frameKey)
       const img = new Image()
       img.decoding = 'async'
       img.src = `/story/frames/${name}/${tier}/${pad3(i + 1, frameCount)}.webp`
       img.onload = () => {
+        INFLIGHT.delete(frameKey)
         if (cancelled) return
         const commit = () => {
           if (cancelled) return
           frames![i] = img
+          if (!firstFrameFiredRef.current && onFirstFrame) {
+            firstFrameFiredRef.current = true
+            onFirstFrame()
+          }
           setReadyCount((c) => c + 1)
         }
         if (typeof img.decode === 'function') {
@@ -114,20 +127,55 @@ export function StoryFrameCanvas({
           commit()
         }
       }
+      img.onerror = () => {
+        INFLIGHT.delete(frameKey)
+      }
     }
 
-    // Load key frames first (every 2nd frame), then fill remaining frames immediately
-    for (let i = 0; i < frameCount; i += 2) loadIndex(i)
-    const timer = window.setTimeout(() => {
-      if (cancelled) return
-      for (let i = 1; i < frameCount; i += 2) loadIndex(i)
-    }, 30)
+    const strides = [32, 16, 8, 4, 2, 1]
+    const timers: number[] = []
+    strides.forEach((stride, waveIdx) => {
+      const t = window.setTimeout(() => {
+        if (cancelled) return
+        for (let i = 0; i < frameCount; i += stride) loadIndex(i)
+      }, waveIdx * 65)
+      timers.push(t)
+    })
 
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
+      timers.forEach((t) => window.clearTimeout(t))
     }
-  }, [name, tier, shouldLoad, frameCount])
+  }, [name, tier, shouldLoad, frameCount, onFirstFrame])
+
+  // Pre-decode +/-3 frames around active playhead immediately when scrubbing
+  useEffect(() => {
+    if (!shouldLoad) return
+    const key = `${name}:${tier}`
+    const frames = FRAME_CACHE.get(key)
+    if (!frames) return
+    const idx = Math.max(0, Math.min(frameCount - 1, Math.round(progress * (frameCount - 1))))
+    for (let d = -3; d <= 3; d++) {
+      const i = idx + d
+      if (i < 0 || i >= frameCount || frames[i]) continue
+      const frameKey = `${key}:${i}`
+      if (INFLIGHT.has(frameKey)) continue
+      INFLIGHT.add(frameKey)
+      const img = new Image()
+      img.decoding = 'async'
+      img.src = `/story/frames/${name}/${tier}/${pad3(i + 1, frameCount)}.webp`
+      img.onload = () => {
+        INFLIGHT.delete(frameKey)
+        const commit = () => {
+          frames[i] = img
+          setReadyCount((c) => c + 1)
+        }
+        if (typeof img.decode === 'function') img.decode().then(commit).catch(commit)
+        else commit()
+      }
+      img.onerror = () => INFLIGHT.delete(frameKey)
+    }
+  }, [name, tier, progress, shouldLoad, frameCount])
 
   useEffect(() => {
     const canvas = canvasRef.current

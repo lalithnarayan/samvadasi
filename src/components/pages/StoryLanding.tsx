@@ -1,14 +1,22 @@
 'use client'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { iast, SCRIPTS, splitScript, toScript, type DhatuLite, type Gender, type Num } from '@/lib/grammar'
 import { Wordmark } from '@/components/samvada/Wordmark'
 import { useSamvada } from '@/components/samvada/state'
 import { cn } from '@/lib/utils'
-import { StoryBelowSection } from '@/components/story/StoryBelowSection'
-import { DamaruStreamCanvas, StoryFrameCanvas } from '@/components/story/StoryCanvas'
+import { StoryFrameCanvas } from '@/components/story/StoryCanvas'
 import { StoryFooter } from '@/components/story/StoryFooter'
 import { StorySpeak } from '@/components/story/StorySpeak'
+
+const StoryBelowSection = dynamic(
+  () => import('@/components/story/StoryBelowSection').then((m) => m.StoryBelowSection),
+)
+const DamaruStreamCanvas = dynamic(
+  () => import('@/components/story/StoryCanvas').then((m) => m.DamaruStreamCanvas),
+  { ssr: false },
+)
 import {
   ACTION_TO_VERB,
   actionClipSpec,
@@ -45,6 +53,11 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
   const [p, setP] = useState(0)
   const [reducedMotion, setReducedMotion] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const [topHydrated, setTopHydrated] = useState(false)
+  const [topReady, setTopReady] = useState(false)
+  const wheelTargetRef = useRef(0)
+  const wheelCurrentRef = useRef(0)
+  const wheelActiveRef = useRef(false)
 
   // Story footer state (Steps 5-7)
   const [sPer, setSPer] = useState<StoryPerson>('u')
@@ -81,17 +94,75 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     }
   }, [])
 
-  // Scroll progress across the 820vh story track (manual scroll unlocks any active verb clip)
+  // Hydrate top-loop frames only on real user interaction (keeps LCP clean and stops passive crawlers from pulling frames)
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return
+    const hydrate = () => setTopHydrated(true)
+    window.addEventListener('scroll', hydrate, { once: true, passive: true })
+    window.addEventListener('wheel', hydrate, { once: true, passive: true })
+    window.addEventListener('pointerdown', hydrate, { once: true, passive: true })
+    window.addEventListener('keydown', hydrate, { once: true, passive: true })
+    window.addEventListener('touchstart', hydrate, { once: true, passive: true })
+    return () => {
+      window.removeEventListener('scroll', hydrate)
+      window.removeEventListener('wheel', hydrate)
+      window.removeEventListener('pointerdown', hydrate)
+      window.removeEventListener('keydown', hydrate)
+      window.removeEventListener('touchstart', hydrate)
+    }
+  }, [])
+
+  // pear.no-style wheel-lerped smooth scroll (0.085 ease) + manual-scroll unlock
   useEffect(() => {
     let raf = 0
+    let wheelRaf = 0
+    wheelCurrentRef.current = window.scrollY
+    wheelTargetRef.current = window.scrollY
+
     const unlockIfManual = () => {
       if (!isProgrammaticScrollRef.current) {
         setActiveAction(null)
         setNeutralRest(false)
       }
     }
+
+    const stepWheel = () => {
+      const diff = wheelTargetRef.current - wheelCurrentRef.current
+      if (Math.abs(diff) < 0.4) {
+        wheelCurrentRef.current = wheelTargetRef.current
+        window.scrollTo(0, wheelCurrentRef.current)
+        wheelActiveRef.current = false
+        wheelRaf = 0
+        return
+      }
+      wheelCurrentRef.current += diff * 0.085
+      window.scrollTo(0, wheelCurrentRef.current)
+      wheelRaf = window.requestAnimationFrame(stepWheel)
+    }
+
+    const onWheel = (e: WheelEvent) => {
+      unlockIfManual()
+      if (reducedMotion || e.ctrlKey || e.metaKey) return
+      e.preventDefault()
+      setTopHydrated(true)
+      const maxDoc = document.documentElement.scrollHeight - window.innerHeight
+      if (!wheelActiveRef.current) {
+        wheelCurrentRef.current = window.scrollY
+        wheelTargetRef.current = window.scrollY
+      }
+      wheelTargetRef.current = Math.max(0, Math.min(maxDoc, wheelTargetRef.current + e.deltaY))
+      if (!wheelActiveRef.current) {
+        wheelActiveRef.current = true
+        wheelRaf = window.requestAnimationFrame(stepWheel)
+      }
+    }
+
     const onScroll = () => {
       unlockIfManual()
+      if (!wheelActiveRef.current) {
+        wheelCurrentRef.current = window.scrollY
+        wheelTargetRef.current = window.scrollY
+      }
       if (raf) return
       raf = window.requestAnimationFrame(() => {
         raf = 0
@@ -103,19 +174,21 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
         setP(clamp01(-rect.top / maxScroll))
       })
     }
+
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('wheel', unlockIfManual, { passive: true })
+    window.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('touchstart', unlockIfManual, { passive: true })
     window.addEventListener('resize', onScroll, { passive: true })
     return () => {
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('wheel', unlockIfManual)
+      window.removeEventListener('wheel', onWheel)
       window.removeEventListener('touchstart', unlockIfManual)
       window.removeEventListener('resize', onScroll)
       if (raf) window.cancelAnimationFrame(raf)
+      if (wheelRaf) window.cancelAnimationFrame(wheelRaf)
     }
-  }, [])
+  }, [reducedMotion])
 
   // Gentle 5s loop for top-loop, front-loop-1, blue-loop, and pavillion
   const [loopP, setLoopP] = useState(0)
@@ -182,6 +255,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     if (!el) return
     const maxScroll = el.offsetHeight - window.innerHeight
     const top = el.offsetTop + maxScroll * targetP
+    wheelActiveRef.current = false
+    wheelTargetRef.current = top
+    wheelCurrentRef.current = top
     isProgrammaticScrollRef.current = true
     if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current)
     programmaticTimerRef.current = window.setTimeout(() => {
@@ -347,7 +423,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
           </Link>
 
           <div className="flex items-center gap-2">
-            <div role="group" aria-label={t('nav.script')} className="seg bg-black/25">
+            <div role="group" aria-label={t('nav.script')} className="seg bg-black/45">
               {SCRIPTS.map((x) => (
                 <button
                   key={x.id}
@@ -356,7 +432,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                   aria-pressed={sc === x.id}
                   className={cn(
                     'min-h-8 min-w-8 border-r border-white/18 px-2 text-[13px] last:border-r-0 transition-colors',
-                    sc === x.id ? 'bg-[#F2F1ED] font-bold text-[#1D1C19]' : 'text-white/85 hover:bg-white/10',
+                    sc === x.id ? 'bg-[#F2F1ED] font-bold text-[#1D1C19]' : 'text-[#FFFAEA] hover:bg-white/15',
                   )}
                   style={{ fontFamily: x.font }}
                 >
@@ -372,7 +448,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               aria-pressed={tr}
               className={cn(
                 'min-h-8 rounded-[4px] border border-white/25 px-2 font-mono text-[11px] font-semibold uppercase transition-colors',
-                tr ? 'bg-[#F2F1ED] text-[#1D1C19]' : 'bg-black/25 text-white/85 hover:border-white',
+                tr ? 'bg-[#F2F1ED] text-[#1D1C19]' : 'bg-black/45 text-[#FFFAEA] hover:border-white',
               )}
             >
               {tr ? t('nav.iastOn') : t('nav.iastOff')}
@@ -406,20 +482,33 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               {reducedMotion ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
-                  src="/story/0.png"
+                  src="/story/0-poster.webp"
+                  fetchPriority="high"
                   alt="A man and woman seen from above through mango tree leaves on a marble terrace"
                   className="size-full object-cover object-center"
                 />
               ) : (
-                <StoryFrameCanvas
-                  name="top-loop"
-                  progress={loopP}
-                  shouldLoad={p < 0.25}
-                  focalX={0.5}
-                  focalY={0.48}
-                  alt="A man and woman seen from above through mango tree leaves swaying in a gentle breeze"
-                  fallbackSrc="/story/0.png"
-                />
+                <>
+                  <StoryFrameCanvas
+                    name="top-loop"
+                    progress={loopP}
+                    shouldLoad={topHydrated && p < 0.25}
+                    focalX={0.5}
+                    focalY={0.48}
+                    alt="A man and woman seen from above through mango tree leaves swaying in a gentle breeze"
+                    onFirstFrame={() => setTopReady(true)}
+                  />
+                  {!topReady && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src="/story/0-poster.webp"
+                      fetchPriority="high"
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 size-full object-cover object-center"
+                    />
+                  )}
+                </>
               )}
             </div>
             <div
@@ -427,20 +516,33 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               className="absolute inset-0 bg-gradient-to-t from-[#07111A]/90 via-[#07111A]/25 to-black/30"
             />
             <div className="absolute inset-x-0 bottom-8 mx-auto max-w-[920px] px-5 text-center sm:bottom-12">
-              <h1 className="serif-disp text-[clamp(34px,5.4vw,68px)] leading-[1.06] text-[#FFFAEA] drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)]">
+              <h1
+                className={cn(
+                  'serif-disp text-4xl text-[#FFFAEA] drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)] sm:text-6xl',
+                  lang === 'en' ? 'leading-tight' : 'leading-snug',
+                )}
+              >
                 {copy.heroTitle}
               </h1>
-              <p className="mx-auto mt-3 max-w-[600px] text-[15px] leading-relaxed text-white/85 sm:text-[17px]">
+              <p className="mx-auto mt-3 max-w-[600px] text-base leading-relaxed text-white/85 sm:text-lg">
                 {copy.heroSub}
               </p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href={`${base}/path${query}`}
-                  className="inline-flex min-h-11 items-center rounded-[4px] bg-[#F2F1ED] px-5 font-mono text-[12px] font-semibold tracking-[0.12em] text-[#1D1C19] uppercase no-underline transition-colors hover:bg-[#F07A57] hover:text-[#0B0A09]"
+                  className={cn(
+                    'inline-flex min-h-11 items-center rounded-[4px] bg-[#F2F1ED] px-5 text-xs font-semibold text-[#1D1C19] no-underline transition-colors hover:bg-[#F07A57] hover:text-[#0B0A09]',
+                    lang === 'en' ? 'font-mono tracking-[0.12em] uppercase' : 'font-sans tracking-normal',
+                  )}
                 >
                   {copy.beginWithA} →
                 </Link>
-                <span className="font-mono text-[11px] tracking-[0.14em] text-white/75 uppercase">
+                <span
+                  className={cn(
+                    'text-xs text-[#FFFAEA] drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]',
+                    lang === 'en' ? 'font-mono tracking-[0.14em] uppercase' : 'font-sans tracking-normal',
+                  )}
+                >
                   {copy.scrollCue}
                 </span>
               </div>
@@ -503,7 +605,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               <div className="absolute inset-0" style={{ opacity: activeVideo === 'eat-loop' ? 1 : 0, pointerEvents: 'none' }}>
                 <StoryFrameCanvas
                   name="couple-1-eat-loop"
-                  frameCount={289}
+                  frameCount={145}
                   progress={activeClipProgress('eat-loop', clamp01((p - 0.45) / 0.12))}
                   shouldLoad={p >= 0.22}
                   focalX={redFocalX}
@@ -529,7 +631,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               ) : (
                 <StoryFrameCanvas
                   name="couple-transition"
-                  frameCount={193}
+                  frameCount={97}
                   progress={clamp01((p - 0.61) / 0.08)}
                   shouldLoad
                   focalX={0.5}
@@ -579,7 +681,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               ) : (
                 <StoryFrameCanvas
                   name="pavillion-transition"
-                  frameCount={217}
+                  frameCount={109}
                   progress={clamp01((p - 0.80) / 0.08)}
                   shouldLoad
                   focalX={0.5}
@@ -702,7 +804,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
             >
               {/* Sleek text-only underline verb/adjective index (no heavy dark pills) */}
               {inCoupleOne && (
-                <div className="pointer-events-auto mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-white/15 pb-2">
+                <div className="pointer-events-auto mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/15 pb-2">
                   {COUPLE1_ACTIONS.map((v) => {
                     const on = currentCouple1Action === v.id
                     return (
@@ -712,15 +814,15 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                         onClick={() => triggerCouple1Action(v.id)}
                         aria-pressed={on}
                         className={cn(
-                          'relative pb-1 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
+                          'relative whitespace-nowrap pb-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
                           on
                             ? 'font-semibold text-[#FFFAEA]'
-                            : 'text-white/65 hover:text-white',
+                            : 'text-white/90 hover:text-white',
                         )}
                       >
                         <span style={{ fontFamily: skFont }} lang="sa">{toScript(v.root, sc)}</span>
-                        <span className="ml-1 text-[11.5px] opacity-85">{copy.couple1Labels[v.id]}</span>
-                        {on && <span aria-hidden className="absolute inset-x-0 -bottom-[9px] h-[2px] bg-[#F07A57]" />}
+                        <span className="ml-1 text-xs opacity-85">{copy.couple1Labels[v.id]}</span>
+                        {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F07A57]" />}
                       </button>
                     )
                   })}
@@ -728,7 +830,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               )}
 
               {inCoupleTwo && (
-                <div className="pointer-events-auto mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-white/15 pb-2 sm:justify-end">
+                <div className="pointer-events-auto mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/15 pb-2 sm:justify-end">
                   {(
                     [
                       { id: 'woman-stand', label: couplePick === 'woman-ask' ? copy.womanAsks : copy.womanStands, toggleAsk: true },
@@ -753,12 +855,12 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                         }
                         aria-pressed={on}
                         className={cn(
-                          'relative pb-1 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
-                          on ? 'font-semibold text-[#FFFAEA]' : 'text-white/65 hover:text-white',
+                          'relative whitespace-nowrap pb-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[#FFFAEA]',
+                          on ? 'font-semibold text-[#FFFAEA]' : 'text-white/90 hover:text-white',
                         )}
                       >
                         {item.label}
-                        {on && <span aria-hidden className="absolute inset-x-0 -bottom-[9px] h-[2px] bg-[#F07A57]" />}
+                        {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F07A57]" />}
                       </button>
                     )
                   })}
@@ -770,11 +872,15 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                 <div
                   className={cn(
                     'pointer-events-auto flex flex-col gap-1.5 drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)]',
-                    inCoupleTwo && 'sm:items-end',
+                    inCoupleTwo && 'sm:items-end sm:text-right',
                   )}
                 >
                   <div
-                    className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[clamp(30px,4.6vw,54px)] leading-[1.1] text-[#FFFAEA]"
+                    className={cn(
+                      'flex flex-wrap items-baseline gap-x-3 gap-y-1 text-3xl text-[#FFFAEA] sm:text-5xl',
+                      sc === 'deva' ? 'leading-tight' : 'leading-snug',
+                      inCoupleTwo && 'sm:justify-end',
+                    )}
                     style={{ fontFamily: skFont }}
                     lang="sa"
                   >
@@ -785,13 +891,18 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                     </span>
                     <StorySpeak text={renderedLine.fullDeva} />
                   </div>
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <div className={cn('flex flex-wrap items-baseline gap-x-3 gap-y-1', inCoupleTwo && 'sm:justify-end')}>
                     {tr && (
-                      <span className="font-serif text-[clamp(16px,1.9vw,22px)] italic text-white/90">
+                      <span className="font-serif text-base italic text-white/90 sm:text-xl">
                         {renderedLine.fullIast}
                       </span>
                     )}
-                    <span className="font-mono text-[12px] tracking-[0.1em] text-white/80 uppercase">
+                    <span
+                      className={cn(
+                        'text-xs text-white/85',
+                        lang === 'en' ? 'font-mono tracking-[0.1em] uppercase' : 'font-sans tracking-normal',
+                      )}
+                    >
                       {renderedLine.en}
                     </span>
                   </div>

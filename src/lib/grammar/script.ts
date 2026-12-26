@@ -38,12 +38,15 @@ const shift = (c: string, d: number) => {
 }
 const isMat = (c?: string) => !!c && c.charCodeAt(0) >= 0x093e && c.charCodeAt(0) <= 0x094d
 
+const HOMORGANIC_NASAL_RE = /ङ्(?=[कखगघ])|ञ्(?=[चछजझ])|ण्(?=[टठडढ])|न्(?=[तथदध])|म्(?=[पफबभ])/g
+
 export function toScript(s: string, sc: ScriptId): string {
   if (sc === 'deva' || !s) return s
   let o = ''
   if (sc === 'telu' || sc === 'knda') {
     const d = sc === 'telu' ? 0x300 : 0x380
-    for (const c of s) o += shift(c, d)
+    const normalized = s.replace(HOMORGANIC_NASAL_RE, 'ं')
+    for (const c of normalized) o += shift(c, d)
     return o
   }
   // Tamil: no letters for aspirated/voiced stops, so add the conventional superscripts (க² க³ க⁴)

@@ -7,9 +7,12 @@ describe('scripts', () => {
     expect(iast('गच्छति')).toBe('gacchati')
     expect(iast('संस्कृतम्')).toBe('saṃskṛtam')
   })
-  it('shifts Devanagari into Telugu and Kannada letter for letter', () => {
+  it('shifts Devanagari into Telugu and Kannada with anusvara before stops', () => {
     expect(toScript('गच्छति', 'telu')).toBe('గచ్ఛతి')
     expect(toScript('गच्छति', 'knda')).toBe('ಗಚ್ಛತಿ')
+    expect(toScript('शान्ताः', 'telu')).toBe('శాంతాః')
+    expect(toScript('शान्ताः', 'knda')).toBe('ಶಾಂತಾಃ')
+    expect(toScript('प्रसन्नः', 'telu')).toBe('ప్రసన్నః')
   })
   it('marks Tamil aspirates and voiced stops with superscripts', () => {
     expect(toScript('गच्छति', 'taml')).toBe('க³ச்ச²தி')
