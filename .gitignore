@@ -49,6 +49,10 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 
+# Raw story source videos (web serves extracted .webp frames)
+/public/story/*.mp4
+/public/story/frames/share-to-eat/
+
 # python
 __pycache__/
 *.pyc
@@ -77,3 +81,7 @@ phases.command
 subh.command
 voice.command
 voiceall.command
+.venv-tts/
+builder.command
+builder2.command
+upgrade.command
