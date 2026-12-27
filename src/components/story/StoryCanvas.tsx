@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 
 export const DEFAULT_FRAME_COUNT = 121
 const STORY_FRAME_BASE = (process.env.NEXT_PUBLIC_STORY_CDN_URL || '').replace(/\/$/, '')
@@ -214,6 +214,32 @@ export function StoryFrameCanvas({
   }, [name, tier, progress, readyCount, focalX, focalY, frameCount])
 
   return <canvas ref={canvasRef} role="img" aria-label={alt} className="block size-full" />
+}
+
+/**
+ * Self-contained 60fps loop wrapper around StoryFrameCanvas so idle loops
+ * do not trigger 60Hz React re-renders of the entire StoryLanding tree.
+ */
+export function LoopingStoryCanvas({
+  active,
+  durationMs = 5000,
+  ...props
+}: Omit<ComponentProps<typeof StoryFrameCanvas>, 'progress'> & { active: boolean; durationMs?: number }) {
+  const [p, setP] = useState(0)
+
+  useEffect(() => {
+    if (!active) return
+    let raf = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      setP(((now - start) % durationMs) / durationMs)
+      raf = window.requestAnimationFrame(tick)
+    }
+    raf = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(raf)
+  }, [active, durationMs])
+
+  return <StoryFrameCanvas {...props} progress={p} />
 }
 
 const SUTRAS_DEVA = [

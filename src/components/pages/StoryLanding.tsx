@@ -7,7 +7,8 @@ import { Wordmark } from '@/components/samvada/Wordmark'
 import { useSamvada } from '@/components/samvada/state'
 import { useStored, writeStored } from '@/lib/storage'
 import { cn } from '@/lib/utils'
-import { StoryFrameCanvas } from '@/components/story/StoryCanvas'
+import { Search } from 'lucide-react'
+import { LoopingStoryCanvas, StoryFrameCanvas } from '@/components/story/StoryCanvas'
 import { StoryFooter } from '@/components/story/StoryFooter'
 import { StorySpeak } from '@/components/story/StorySpeak'
 
@@ -205,19 +206,18 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     }
   }, [reducedMotion])
 
-  // Gentle 5s loop for top-loop, front-loop-1, blue-loop, and pavillion
-  const [loopP, setLoopP] = useState(0)
+  // Story footer height measurement so mobile overlay never overlaps StoryFooter
+  const footerRef = useRef<HTMLDivElement | null>(null)
+  const [footerH, setFooterH] = useState(112)
   useEffect(() => {
-    if (reducedMotion) return
-    let raf = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      setLoopP(((now - start) % 5000) / 5000)
-      raf = window.requestAnimationFrame(tick)
-    }
-    raf = window.requestAnimationFrame(tick)
-    return () => window.cancelAnimationFrame(raf)
-  }, [reducedMotion])
+    const el = footerRef.current
+    if (!el) return
+    const sync = () => setFooterH(Math.round(el.getBoundingClientRect().height))
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   // 14 Maheshvara sutras timer (~10s total = ~700ms per sutra)
   useEffect(() => {
@@ -409,14 +409,14 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setTipOpen(false)
     }
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       if (tipRef.current && !tipRef.current.contains(e.target as Node)) setTipOpen(false)
     }
     document.addEventListener('keydown', onKey)
-    document.addEventListener('mousedown', onDown)
+    document.addEventListener('pointerdown', onDown)
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('pointerdown', onDown)
     }
   }, [tipOpen])
 
@@ -458,33 +458,36 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
   const skFont = sc === 'deva' ? 'var(--font-sk-deva)' : `var(--font-sk-${sc})`
 
   const activeClipSpec = activeAction ? actionClipSpec(activeAction, sPer, sGen === 'n' ? 'm' : sGen) : null
-  const breatheWave = 0.5 - 0.5 * Math.cos(loopP * Math.PI * 2) // smooth 0 -> 1 -> 0 loop
 
   const activeClipProgress = (videoName: 'front' | 'fall' | 'give' | 'eat-loop', fallbackScrollP: number) => {
     if (!activeClipSpec || activeClipSpec.video !== videoName) return fallbackScrollP
     const { start, end } = activeClipSpec
     const span = end - start
-    if (videoName === 'front') return loopP
-    if (sWhen === 'lan') return end - span * 0.08 * breatheWave
-    if (sWhen === 'lrt' || sWhen === 'lot' || sWhen === 'vidhi') return start + span * 0.08 * breatheWave
+    if (videoName === 'front') return 0
+    if (sWhen === 'lan') return end - span * 0.02
+    if (sWhen === 'lrt' || sWhen === 'lot' || sWhen === 'vidhi') return start + span * 0.02
     if (neutralRest || reducedMotion) {
-      return end - span * (activeAction === 'throw' ? 0.04 : 0.1) * breatheWave
+      return end - span * (activeAction === 'throw' ? 0.02 : 0.05)
     }
     return start + span * clipPlayP
   }
 
   const activeVideo = resolveActiveVideo(p, inCoupleOne ? activeClipSpec : null)
+  const coupleTransP = clamp01((p - 0.61) / 0.08)
+  const coupleTransFocalX = redFocalX + (blueFocalX - redFocalX) * coupleTransP
+  const pavTransP = clamp01((p - 0.80) / 0.08)
+  const pavTransFocalX = blueFocalX + (0.5 - blueFocalX) * pavTransP
 
   return (
     <div className="relative z-[2] min-h-screen bg-[#07111A] text-[#F7F5F0]">
       {/* Minimal clean header: logo, small script menu, and one CTA */}
       <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#07111A]/45 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-8">
-          <Link href={`${base}/${query}`} className="flex items-baseline gap-2 no-underline">
-            <Wordmark tone="light" className="text-[26px] leading-[1.15]" />
+        <div className="mx-auto flex max-w-[1360px] flex-nowrap items-center justify-between gap-1.5 px-3 py-2 sm:flex-wrap sm:gap-2 sm:px-8 sm:py-2.5">
+          <Link href={`${base}/${query}`} className="flex shrink-0 items-baseline gap-2 no-underline">
+            <Wordmark tone="light" className="text-[20px] leading-[1.15] sm:text-[26px]" />
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div role="group" aria-label={t('nav.script')} className="seg bg-black/45">
               {SCRIPTS.map((x) => (
                 <button
@@ -493,7 +496,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                   onClick={() => set({ sc: x.id })}
                   aria-pressed={sc === x.id}
                   className={cn(
-                    'min-h-8 min-w-8 border-r border-white/18 px-2 text-[13px] last:border-r-0 transition-colors',
+                    'min-h-8 min-w-7 border-r border-white/18 px-1.5 text-[12px] last:border-r-0 transition-colors sm:min-w-8 sm:px-2 sm:text-[13px]',
                     sc === x.id ? 'bg-[#F2F1ED] font-bold text-[#1D1C19]' : 'text-[#FFFAEA] hover:bg-white/15',
                   )}
                   style={{ fontFamily: x.font }}
@@ -508,13 +511,30 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               type="button"
               onClick={() => set({ tr: !tr })}
               aria-pressed={tr}
+              aria-label={tr ? t('nav.iastOn') : t('nav.iastOff')}
               className={cn(
-                'min-h-8 rounded-[4px] border border-white/25 px-2 font-mono text-[11px] font-semibold uppercase transition-colors',
+                'min-h-8 rounded-[4px] border border-white/25 px-1.5 font-mono text-[10px] font-semibold uppercase transition-colors sm:px-2 sm:text-[11px]',
                 tr ? 'bg-[#F2F1ED] text-[#1D1C19]' : 'bg-black/45 text-[#FFFAEA] hover:border-white',
               )}
             >
-              {tr ? t('nav.iastOn') : t('nav.iastOff')}
+              <span className="sm:hidden">IAST</span>
+              <span className="hidden sm:inline">{tr ? t('nav.iastOn') : t('nav.iastOff')}</span>
             </button>
+
+            <Link
+              href={`${base}/search${query}`}
+              aria-label="Search"
+              className="inline-flex min-h-8 items-center gap-1 rounded-[4px] border border-white/25 bg-black/45 px-2 font-mono text-[11px] font-semibold tracking-[0.06em] text-[#FFFAEA] uppercase no-underline transition-colors hover:border-white sm:hidden"
+            >
+              <Search className="size-3.5" aria-hidden="true" />
+            </Link>
+
+            <Link
+              href={`${base}/learn${query}`}
+              className="inline-flex min-h-8 items-center rounded-[4px] bg-[#F07A57] px-2.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#0B0A09] uppercase no-underline transition-colors hover:bg-[#ff9470] sm:hidden"
+            >
+              Learn
+            </Link>
 
             <Link
               href={`${base}/learn${query}`}
@@ -565,9 +585,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                 />
               ) : (
                 <>
-                  <StoryFrameCanvas
+                  <LoopingStoryCanvas
                     name="top-loop"
-                    progress={loopP}
+                    active={activeVideo === 'top' && !reducedMotion}
                     shouldLoad={topHydrated && p < 0.25}
                     focalX={0.5}
                     focalY={0.48}
@@ -644,9 +664,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                     style={{ objectPosition: `${redFocalX * 100}% 42%` }}
                   />
                 ) : (
-                  <StoryFrameCanvas
+                  <LoopingStoryCanvas
                     name="front-loop-1"
-                    progress={loopP}
+                    active={activeVideo === 'front' && !reducedMotion}
                     shouldLoad
                     focalX={redFocalX}
                     focalY={0.42}
@@ -713,10 +733,10 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                 <StoryFrameCanvas
                   name="couple-transition"
                   frameCount={193}
-                  progress={clamp01((p - 0.61) / 0.08)}
+                  progress={coupleTransP}
                   shouldLoad
-                  focalX={0.5}
-                  focalY={0.42}
+                  focalX={coupleTransFocalX}
+                  focalY={0.41}
                   alt="Camera moves smoothly across the terrace from the first couple to the second couple"
                   fallbackSrc="/story/blue-couple.png"
                 />
@@ -724,8 +744,8 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
             </div>
           )}
 
-          {/* SCENE 7: Second couple (blue-loop) */}
-          {p >= 0.56 && p < 0.85 && (
+          {/* SCENE 7: Second couple (blue-loop) — preloaded during couple-transition */}
+          {p >= 0.48 && p < 0.85 && (
             <div className="absolute inset-0" style={{ opacity: activeVideo === 'blue' ? 1 : 0, pointerEvents: activeVideo === 'blue' ? 'auto' : 'none' }}>
               {reducedMotion ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -736,9 +756,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                   style={{ objectPosition: `${blueFocalX * 100}% 40%` }}
                 />
               ) : (
-                <StoryFrameCanvas
+                <LoopingStoryCanvas
                   name="blue-loop"
-                  progress={loopP}
+                  active={activeVideo === 'blue' && !reducedMotion}
                   shouldLoad
                   focalX={blueFocalX}
                   focalY={0.40}
@@ -763,9 +783,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                 <StoryFrameCanvas
                   name="pavillion-transition"
                   frameCount={217}
-                  progress={clamp01((p - 0.80) / 0.08)}
+                  progress={pavTransP}
                   shouldLoad
-                  focalX={0.5}
+                  focalX={pavTransFocalX}
                   focalY={0.44}
                   alt="Camera glides down the garden path from the blue couple into the stone pavilion"
                   fallbackSrc="/story/pavilion.png"
@@ -785,9 +805,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                   className="size-full object-cover object-center"
                 />
               ) : (
-                <StoryFrameCanvas
+                <LoopingStoryCanvas
                   name="pavillion"
-                  progress={loopP}
+                  active={activeVideo === 'pavillion' && !reducedMotion}
                   shouldLoad
                   focalX={0.5}
                   focalY={0.45}
@@ -807,7 +827,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                 {sutraCount > 0 && (
                   <div
                     aria-live="polite"
-                    className="mb-4 flex flex-wrap gap-1.5"
+                    className="mb-4 flex max-h-[34dvh] flex-wrap gap-1.5 overflow-y-auto sm:max-h-none sm:overflow-visible"
                   >
                     {MAHESHVARA_SUTRAS.slice(0, sutraCount).map((s, idx) => (
                       <span
@@ -883,9 +903,9 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
           {/* Editorial Sky Focal Point: Left sky on Couple 1, Right sky on Couple 2 (lower band on mobile) */}
           {(inCoupleOne || inCoupleTwo) && (
               <div
+                style={isMobile ? { bottom: footerH + 10 } : undefined}
                 className={cn(
                   'pointer-events-none fixed inset-x-0 z-20 px-4 sm:inset-x-auto sm:top-[20%] sm:bottom-auto sm:px-0',
-                  sPer === 'p' ? 'bottom-[124px]' : 'bottom-[106px]',
                   inCoupleOne
                     ? lang === 'en'
                       ? 'sm:left-[max(2rem,4vw)] sm:max-w-[700px]'
@@ -895,12 +915,12 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                       : 'sm:right-[max(2rem,4vw)] sm:max-w-[660px] sm:text-right',
                 )}
               >
-              {/* Couple 1: Row 1 = 7 story verbs, Row 2 = 3 adjectives (no orphan wrap) */}
+              {/* Couple 1: Row 1 = 7 story verbs, Row 2 = 3 adjectives (single-row scroll on mobile) */}
               {inCoupleOne && (
-                <div className="pointer-events-auto mb-3 flex flex-col gap-1.5 border-b border-white/15 pb-2.5">
+                <div className="pointer-events-auto mb-2.5 flex flex-col gap-1.5 border-b border-white/15 pb-2">
                   <div
                     className={cn(
-                      'flex flex-wrap items-center gap-y-1.5',
+                      'flex flex-nowrap items-center overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 gap-y-1.5',
                       lang === 'en' ? 'gap-x-3.5' : 'gap-x-2.5',
                     )}
                   >
@@ -953,10 +973,10 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
               )}
 
               {inCoupleTwo && (
-                <div className="pointer-events-auto mb-3 flex flex-col gap-1.5 border-b border-white/15 pb-2.5 sm:items-end">
+                <div className="pointer-events-auto mb-2.5 flex flex-col gap-1.5 border-b border-white/15 pb-2 sm:items-end">
                   <div
                     className={cn(
-                      'flex flex-wrap items-center gap-y-1.5 sm:justify-end',
+                      'flex flex-nowrap items-center overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 gap-y-1.5 sm:justify-end',
                       lang === 'en' ? 'gap-x-3.5' : 'gap-x-2.5',
                     )}
                   >
@@ -1099,9 +1119,10 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
                           <div
                             role="dialog"
                             aria-label={proTip ? proTip.title : 'Word breakdown'}
+                            style={isMobile ? { bottom: footerH + 14 } : undefined}
                             className={cn(
-                              'absolute top-full z-50 mt-2.5 w-[min(340px,84vw)] rounded-xl border border-[#C8A86B]/40 bg-[#07111A]/95 p-3.5 text-left text-xs text-[#F7F5F0] shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl',
-                              inCoupleTwo ? 'right-0' : 'left-0 sm:left-1/2 sm:-translate-x-1/2',
+                              'fixed inset-x-4 z-50 max-h-[50dvh] overflow-y-auto rounded-xl border border-[#C8A86B]/40 bg-[#07111A]/95 p-3.5 text-left text-xs text-[#F7F5F0] shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:absolute sm:inset-x-auto sm:top-full sm:mt-2.5 sm:max-h-none sm:w-[340px] sm:overflow-visible',
+                              inCoupleTwo ? 'sm:right-0' : 'sm:left-1/2 sm:-translate-x-1/2',
                             )}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -1199,6 +1220,7 @@ export function StoryLanding({ verbs }: { verbs: StoryVerbs }) {
 
       {/* Redesigned ultra-slim hairline footer (visible only in Steps 2-7) */}
       <StoryFooter
+        containerRef={footerRef}
         visible={footerVisible}
         activeVerbKey={activeVerbKey}
         subjectKind={subjectKind}

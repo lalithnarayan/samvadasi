@@ -1,4 +1,5 @@
 'use client'
+import type { RefObject } from 'react'
 import { NUMS, subject, toScript, type Num } from '@/lib/grammar'
 import { subjectLabel } from '@/lib/i18n'
 import { useSamvada } from '@/components/samvada/state'
@@ -33,6 +34,7 @@ type Props = {
   conv: ConvModeSelection
   onChangeConv: (next: ConvModeSelection) => void
   availability: StoryAvailability
+  containerRef?: RefObject<HTMLDivElement | null>
 }
 
 const CONV_WHENS: { id: StoryWhen; sa: string }[] = [
@@ -90,6 +92,7 @@ export function StoryFooter({
   conv,
   onChangeConv,
   availability,
+  containerRef,
 }: Props) {
   const { t, lang, sc } = useSamvada()
   const copy = STORY_COPY[lang]
@@ -144,6 +147,7 @@ export function StoryFooter({
 
   return (
     <div
+      ref={containerRef}
       role="region"
       aria-label={t('dock.region')}
       aria-hidden={!visible}
@@ -153,6 +157,57 @@ export function StoryFooter({
       )}
     >
       <div className="mx-auto flex max-w-[1360px] flex-col gap-1.5">
+        {/* Minimal 1-row mobile dock: Who + When only */}
+        <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto sm:hidden">
+          <div
+            role="group"
+            aria-label={t('dock.who')}
+            className={segCls}
+            style={{ opacity: caps.enablePerson ? 1 : 0.38 }}
+          >
+            {personOpts.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                tabIndex={visible && caps.enablePerson ? 0 : -1}
+                disabled={!caps.enablePerson}
+                aria-pressed={caps.enablePerson && per === o.id}
+                onClick={() => onChange({ per: o.id })}
+                className={cn(btnBase, caps.enablePerson && per === o.id ? onCls : offCls, !caps.enablePerson && 'cursor-not-allowed')}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            role="group"
+            aria-label={t('dock.when')}
+            className={segCls}
+            style={{ opacity: caps.enableLakara ? 1 : 0.38 }}
+          >
+            {(['lat', 'lan', 'lrt'] as const).map((wId) => {
+              const label = wId === 'lat' ? 'now' : wId === 'lan' ? 'past' : 'future'
+              const disabled = !caps.enableLakara || disabledWhens.includes(wId)
+              return (
+                <button
+                  key={wId}
+                  type="button"
+                  tabIndex={visible && !disabled ? 0 : -1}
+                  disabled={disabled}
+                  aria-pressed={caps.enableLakara && when === wId}
+                  onClick={() => onChange({ when: wId })}
+                  className={cn(btnBase, caps.enableLakara && when === wId ? onCls : offCls, disabled && 'cursor-not-allowed opacity-35')}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Full desktop dock (hidden on mobile) */}
+        <div className="hidden sm:flex sm:flex-col sm:gap-1.5">
         {/* Progressive Disclosure Panel */}
         <div
           aria-hidden={!moreOpen}
@@ -161,7 +216,7 @@ export function StoryFooter({
             moreOpen ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0',
           )}
         >
-          <div className="overflow-hidden">
+          <div className="max-h-[52dvh] overflow-y-auto overflow-x-hidden">
             <div className="flex flex-col gap-2 border-b border-white/10 pb-2">
               {/* Row 1: FORM · धातुरूपम् & VOICE · प्रयोगः & CONVERSATIONAL EXPRESSIONS */}
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -573,6 +628,7 @@ export function StoryFooter({
               {moreOpen ? 'Less ▾' : hasMoreActive ? 'Forms ✓' : 'More ▴'}
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>
