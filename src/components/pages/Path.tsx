@@ -57,7 +57,7 @@ export function PathClient({ pool }: { pool: TodayPool }) {
           <span className="text-sm opacity-80">{t('pa.continue')}</span>
           <span className="disp text-2xl font-extrabold">{nu.title[col] || nu.title[0]}</span>
         </span>
-        <span className="pill rounded-full bg-chalk px-6 py-3 font-bold text-ink">{t('td.start')} →</span>
+        <span className="pill rounded-full bg-chalk px-6 py-3 font-bold text-charcoal">{t('td.start')} →</span>
       </Link>
       <Link href={base + '/script' + query} className="flex items-center gap-3 rounded-[18px] border border-ink/12 px-5 py-3 text-[15px] no-underline hover:underline">
         <span lang="sa" className="text-2xl" style={{ fontFamily: 'var(--font-sk-deva)' }}>अ</span><span className="flex-1">{t('pa.script')}</span><span aria-hidden>→</span>

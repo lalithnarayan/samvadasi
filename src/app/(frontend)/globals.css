@@ -3,130 +3,307 @@
 :root {
   --font-instrument: 'Instrument Sans Variable';
   --font-bricolage: 'Bricolage Grotesque Variable';
+  --font-serif-disp: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
   --font-display: 'Rozha One';
   --font-sk-deva: 'Noto Serif Devanagari';
   --font-sk-telu: 'Baloo Tammudu 2 Variable';
   --font-sk-knda: 'Baloo Tamma 2 Variable';
   --font-sk-taml: 'Baloo Thambi 2 Variable';
+  --ease-press: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ── Samvadasi design tokens ─────────────────────────────────────────── */
+/* ── Samvadasi design tokens (Unified Prussian Lapis × Halftone × Ivory) ── */
 @theme {
-  --color-ink: #24211D;
-  --color-stone: #F4F1EB;
-  --color-paper: #FBF9F5;
-  --color-charcoal: #2A2723;
-  --color-chalk: #EEE9E0;
-  --color-u-tint: #E7E6EE;  --color-u-deep: #3F4C7A;   /* उत्तम  I / we        */
-  --color-m-tint: #F1E6DE;  --color-m-deep: #9C5537;   /* मध्यम  you           */
-  --color-good: #2F7D4F;  --color-bad: #B3412E;    /* right / wrong answers */
-  --color-p-tint: #E6E9DC;  --color-p-deep: #56652F;   /* प्रथम  he / she / भवान् */
-  /* Latin first; Telugu / Kannada / Tamil interface text falls through to the Baloo 2 faces */
+  --color-lapis: #015186;
+  --color-lapis-deep: #023B63;
+  --color-press: #0B0A09;
+  --color-ink: #F7F5F0;
+  --color-ink-soft: rgb(247 245 240 / 0.76);
+  --color-paper: #033D66;
+  --color-stone: #015186;
+  --color-chalk: #F7F5F0;
+  --color-charcoal: #023459;
+  --color-sindoor: #F07A57;
+  --color-terracotta: #D9553B;
+  --color-gold: #C8A86B;
+  --color-rule: rgb(255 255 255 / 0.20);
+  --color-rule-light: rgb(255 255 255 / 0.22);
+
+  /* Semantic person accents — luminous archival pigments on Lapis */
+  --color-u-tint: rgb(255 255 255 / 0.10);  --color-u-deep: #9BD3FF;   /* उत्तम  I / we         */
+  --color-m-tint: rgb(240 122 87 / 0.16);   --color-m-deep: #FF9470;   /* मध्यम  you            */
+  --color-p-tint: rgb(200 168 107 / 0.16);  --color-p-deep: #E8CA8C;   /* प्रथम  he / she / भवान् */
+  --color-good: #6BE0A0;    --color-bad: #FF8E7A;
+
+  /* Typography */
   --font-indic: var(--font-sk-telu), var(--font-sk-knda), var(--font-sk-taml);
   --font-sans: var(--font-instrument), var(--font-indic), system-ui, sans-serif;
   --font-disp: var(--font-bricolage), var(--font-instrument), var(--font-indic), sans-serif;
+  --font-serif-disp: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --font-sk: var(--font-sk-deva), serif;
   --font-display-sk: var(--font-display), serif;
 
-  /* shadcn/ui tokens mapped onto the palette */
-  --color-background: #F4F1EB;
-  --color-foreground: #24211D;
-  --color-card: #FBF9F5;
-  --color-card-foreground: #24211D;
-  --color-popover: #FBF9F5;
-  --color-popover-foreground: #24211D;
-  --color-primary: #24211D;
-  --color-primary-foreground: #F4F1EB;
-  --color-secondary: #EAE5DC;
-  --color-secondary-foreground: #24211D;
-  --color-muted: #EAE5DC;
-  --color-muted-foreground: #5F5A52;
-  --color-accent: #EAE5DC;
-  --color-accent-foreground: #24211D;
-  --color-destructive: #9C3A2A;
-  --color-border: rgb(36 33 29 / 0.14);
-  --color-input: rgb(36 33 29 / 0.22);
-  --color-ring: #24211D;
-  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 18px; --radius-xl: 26px;
+  /* shadcn/ui tokens mapped onto the Lapis palette */
+  --color-background: #015186;
+  --color-foreground: #F7F5F0;
+  --color-card: #033D66;
+  --color-card-foreground: #F7F5F0;
+  --color-popover: #033D66;
+  --color-popover-foreground: #F7F5F0;
+  --color-primary: #F2F1ED;
+  --color-primary-foreground: #0B0A09;
+  --color-secondary: #044675;
+  --color-secondary-foreground: #F7F5F0;
+  --color-muted: #044675;
+  --color-muted-foreground: rgb(247 245 240 / 0.70);
+  --color-accent: #055288;
+  --color-accent-foreground: #F7F5F0;
+  --color-destructive: #FF8E7A;
+  --color-border: rgb(255 255 255 / 0.20);
+  --color-input: rgb(255 255 255 / 0.30);
+  --color-ring: #F7F5F0;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 10px; --radius-xl: 14px;
 }
 
 @layer base {
   * { border-color: var(--color-border); }
-  html { -webkit-text-size-adjust: 100%; }
-  body { background: var(--color-stone); color: var(--color-ink); font-family: var(--font-sans); overflow-x: hidden; }
-  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  html { -webkit-text-size-adjust: 100%; background: var(--color-lapis); }
+  body { background: var(--color-lapis); color: var(--color-foreground); font-family: var(--font-sans); overflow-x: hidden; }
+  ::selection { background: #F07A57; color: #0B0A09; }
+  :focus-visible { outline: 2px solid #FFFAEA; outline-offset: 2px; }
 }
 
 @layer components {
-  .disp { font-family: var(--font-disp); letter-spacing: -0.03em; }
-  .eyebrow { font-family: var(--font-disp); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-  /* Indic interface text: no tracking (it pulls conjuncts apart), no uppercase, a little more line height */
-  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) .disp, html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) .eyebrow { letter-spacing: 0; }
-  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) .eyebrow { text-transform: none; font-weight: 700; }
-  /* Indic glyphs are taller and words longer: smaller display sizes, and long words may wrap */
-  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) :is(h1, h2).disp { line-height: 1.3 !important; overflow-wrap: anywhere; }
+  .disp { font-family: var(--font-disp); letter-spacing: -0.025em; }
+  .serif-disp { font-family: var(--font-serif-disp); font-weight: 400; letter-spacing: -0.015em; }
+  .eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
+
+  /* Indic interface text: no tracking (it pulls conjuncts apart), no uppercase, more line height */
+  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) .disp,
+  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) .serif-disp,
+  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) .eyebrow { letter-spacing: 0; font-family: var(--font-indic), var(--font-sans); }
+  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) .eyebrow { text-transform: none; font-weight: 700; font-size: 12px; }
+  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) :is(h1, h2).disp,
+  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) :is(h1, h2).serif-disp { line-height: 1.3 !important; overflow-wrap: anywhere; }
   html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) h1.disp:not(.hero-t) { font-size: clamp(32px, 5.2vw, 76px) !important; }
   html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) h2.disp { font-size: clamp(28px, 4.4vw, 64px) !important; }
   html[data-lang='ta'] h1.disp:not(.hero-t) { font-size: clamp(28px, 4.4vw, 64px) !important; }
+  /* The hero headline needs its own Indic sizing: it starts far larger than .disp and
+     also takes line-height 1.3 above, so at full size Tamil ran 655px tall and pushed
+     the hero copy below the fold. */
+  html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) h1.hero-t { font-size: clamp(30px, 3.9vw, 56px) !important; }
+  html[data-lang='ta'] h1.hero-t { font-size: clamp(26px, 3.2vw, 46px) !important; }
   html[data-lang='ta'] h2.disp { font-size: clamp(24px, 3.8vw, 54px) !important; }
   html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) .card-t { font-size: clamp(24px, 2.4vw, 32px) !important; line-height: 1.25 !important; overflow-wrap: anywhere; }
   html:is([data-lang='te'],[data-lang='kn'],[data-lang='ta']) :is([class*='leading-none'], [class*='leading-[0.9'], [class*='leading-tight']) { line-height: 1.3 !important; }
+
   .reveal { min-width: 0; }
-  .wrap { max-width: 1360px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 56px); }
-  .seg { display: flex; flex: 0 0 auto; gap: 2px; padding: 3px; border: 1px solid rgb(36 33 29 / .22); border-radius: 999px; }
-  .pill { transition: transform 160ms ease, background-color 200ms ease, color 200ms ease; }
-  .pill:hover { transform: translateY(-1px); } .pill:active { transform: translateY(1px); }
-  .lift { transition: transform 260ms cubic-bezier(.2,1,.3,1), border-color 200ms; }
-  .lift:hover { transform: translateY(-4px); border-color: rgb(36 33 29 / .35); }
-  .lift:hover .arr { transform: translateX(6px) rotate(-45deg); }
-  .arr { display: inline-block; transition: transform 260ms cubic-bezier(.2,1,.3,1); }
+  .wrap { max-width: 1360px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 52px); }
+
+  /* Sharp 4px architectural controls */
+  .seg { display: flex; flex: 0 0 auto; gap: 0; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 4px; overflow: hidden; }
+  .pill { transition: transform 180ms var(--ease-press), background-color 220ms var(--ease-press), color 220ms var(--ease-press), border-color 220ms var(--ease-press); }
+  .pill:hover { transform: translateY(-1px); }
+  .pill:active { transform: translateY(0); }
+
+  .btn-press {
+    display: inline-flex; align-items: center; gap: 10px;
+    border-radius: 4px; background: var(--color-press); color: #F7F5F0;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    transition: background-color 260ms var(--ease-press), transform 260ms var(--ease-press), border-color 260ms var(--ease-press);
+  }
+  .btn-press:hover { background: var(--color-sindoor); border-color: var(--color-sindoor); color: #0B0A09; transform: translateY(-1px); }
+
+  .btn-paper {
+    display: inline-flex; align-items: center; gap: 10px;
+    border-radius: 4px; background: #F2F1ED; color: #1D1C19;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    transition: background-color 260ms var(--ease-press), color 260ms var(--ease-press), transform 260ms var(--ease-press);
+  }
+  .btn-paper:hover { background: var(--color-press); color: #F7F5F0; border-color: rgb(255 255 255 / 0.35); transform: translateY(-1px); }
+
+  /* Halftone cloud stipple overlay matching pear.no printmaking craft */
+  .halftone-clouds {
+    background-image: radial-gradient(rgb(255 255 255 / 0.72) 1px, transparent 1px);
+    background-size: 6px 6px;
+    mask-image: radial-gradient(ellipse at 52% 24%, black 0%, transparent 62%);
+    -webkit-mask-image: radial-gradient(ellipse at 52% 24%, black 0%, transparent 62%);
+  }
+
+  /* Ravi Varma plate behind the inner pages: softened and faded into the sky on its
+     left edge so it reads as atmosphere rather than as an illustration under the text. */
+  .bg-plate {
+    opacity: 0.8;
+    filter: saturate(0.98) contrast(1.03);
+    /* Gentle left fade only — the scene is full-bleed now, so it just needs to melt
+       into the lapis at the edge rather than be cut back into a column. */
+    mask-image: linear-gradient(to right, transparent 0%, black 14%, black 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 14%, black 100%);
+  }
+
+  /* Frosted lapis surface for panels sitting over the scene. */
+  .glass {
+    background: rgb(2 59 99 / 0.42);
+    @apply backdrop-blur-md backdrop-saturate-150;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 10px 30px rgb(0 0 0 / 0.18);
+  }
+
+  .dither-divider {
+    background-image: radial-gradient(rgb(255 255 255 / 0.25) 1px, transparent 1px);
+    background-size: 5px 5px;
+  }
+
+  /* Dynamic Layer 1 Sky Tones — all 6 speech tenses (cross-faded at 60fps) */
+  .sky-tone { position: absolute; inset: 0; transition: opacity 720ms var(--ease-press); pointer-events: none; }
+  .sky-lat   { background: radial-gradient(circle at 62% 28%, #0C6DAA 0%, #015186 56%, #023358 100%); }
+  .sky-kta   { background: radial-gradient(circle at 70% 36%, #BD572B 0%, #6B2819 54%, #1C1219 100%); }
+  .sky-lan   { background: radial-gradient(circle at 66% 32%, #944D26 0%, #3E2231 55%, #121324 100%); }
+  .sky-lrt   { background: linear-gradient(162deg, #1B335B 0%, #445A82 45%, #CF7E4B 100%); }
+  .sky-lot   { background: radial-gradient(circle at 66% 30%, #176366 0%, #0A3F44 58%, #052125 100%); }
+  .sky-vidhi { background: radial-gradient(circle at 60% 26%, #213875 0%, #101F4A 58%, #070D22 100%); }
+
+  /* Dynamic Hero Sky atmospheres driven by WHEN (Lakāra) */
+  .hero-sky {
+    background: radial-gradient(circle at 64% 30%, #0A67A3 0%, #015186 58%, #023B63 100%);
+    --cloud-lit: #FFF6E4;
+    --cloud-shadow: #0A5A91;
+    transition: background 750ms var(--ease-press);
+  }
+  .hero-sky[data-sky='lat'] {
+    background: radial-gradient(circle at 64% 30%, #0A67A3 0%, #015186 58%, #023B63 100%);
+    --cloud-lit: #FFF6E4;
+    --cloud-shadow: #0A5A91;
+  }
+  .hero-sky[data-sky='kta'] {
+    background: radial-gradient(circle at 70% 36%, #BD572B 0%, #6B2819 54%, #1C1219 100%);
+    --cloud-lit: #FFD3A0;
+    --cloud-shadow: #7A3A22;
+  }
+  .hero-sky[data-sky='lan'] {
+    background: radial-gradient(circle at 66% 32%, #944D26 0%, #3E2231 55%, #121324 100%);
+    --cloud-lit: #F2D2B6;
+    --cloud-shadow: #4A2B38;
+  }
+  .hero-sky[data-sky='lrt'] {
+    background: linear-gradient(162deg, #1B335B 0%, #445A82 45%, #CF7E4B 100%);
+    --cloud-lit: #FFE3C4;
+    --cloud-shadow: #44557C;
+  }
+  .hero-sky[data-sky='lot'] {
+    background: radial-gradient(circle at 66% 30%, #176366 0%, #0A3F44 58%, #052125 100%);
+    --cloud-lit: #DFF3EC;
+    --cloud-shadow: #0C454B;
+  }
+  .hero-sky[data-sky='vidhi'] {
+    background: radial-gradient(circle at 60% 26%, #213875 0%, #101F4A 58%, #070D22 100%);
+    --cloud-lit: #DCE6FF;
+    --cloud-shadow: #172759;
+  }
+
+  /* Subtle painterly relighting matching sky time-of-day */
+  .hero-plate {
+    transition: opacity 520ms var(--ease-press), filter 750ms var(--ease-press), transform 700ms var(--ease-press);
+  }
+  [data-sky='kta'] .hero-plate { filter: sepia(0.32) saturate(1.22) hue-rotate(-10deg) brightness(0.92); }
+  [data-sky='lan'] .hero-plate { filter: sepia(0.36) saturate(1.08) hue-rotate(-18deg) brightness(0.84); }
+  [data-sky='lrt'] .hero-plate { filter: sepia(0.18) saturate(1.14) brightness(1.02); }
+  [data-sky='lot'] .hero-plate { filter: hue-rotate(-14deg) saturate(0.92) brightness(0.95); }
+  [data-sky='vidhi'] .hero-plate { filter: brightness(0.86) saturate(0.88) hue-rotate(8deg); }
+
+  /* 4-point architectural crosshair star */
+  .star-mark {
+    display: inline-flex; align-items: center; justify-content: center;
+    line-height: 1; font-style: normal; pointer-events: none;
+  }
+
+  /* Full-screen frosted lapis chapter overlay menu (.nvs) */
+  .nvs-overlay {
+    background: rgb(6 46 92 / 0.86);
+    backdrop-filter: blur(26px) saturate(1.15);
+    -webkit-backdrop-filter: blur(26px) saturate(1.15);
+  }
+
+  .lift { transition: transform 260ms var(--ease-expo), border-color 220ms var(--ease-press); }
+  .lift:hover { transform: translateY(-3px); border-color: rgb(255 255 255 / 0.45); }
+  .lift:hover .arr { transform: translateX(4px); }
+  .arr { display: inline-block; transition: transform 260ms var(--ease-expo); }
   .drow { display: flex; gap: 10px; align-items: center; overflow-x: auto; scrollbar-width: none; }
   .drow::-webkit-scrollbar { display: none; }
 }
 
-/* ── motion: the ending morph, colour wipe, marquee ─────────────────── */
-.ending { position: relative; animation: pop 460ms cubic-bezier(.2,1.1,.3,1) both; }
-@keyframes pop { from { opacity: 0; top: .55em; } to { opacity: 1; top: 0; } }
-.wipe { position: fixed; inset: 0; animation: wipe 900ms cubic-bezier(.75,0,.2,1) both; }
+/* ── motion: ending morph, subtle reveals ───────────────────────────── */
+.ending { position: relative; animation: pop 380ms var(--ease-press) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(0.28em); } to { opacity: 1; transform: translateY(0); } }
+.hero-enter-line { animation: heroLineIn 900ms var(--ease-expo) 60ms both; }
+@keyframes heroLineIn { from { opacity: 0; transform: translateY(105%); } to { opacity: 1; transform: translateY(0); } }
+.hero-enter-fade { animation: heroFadeIn 780ms var(--ease-press) 200ms both; }
+@keyframes heroFadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.wipe { position: fixed; inset: 0; animation: wipe 700ms cubic-bezier(.75,0,.2,1) both; }
 @keyframes wipe { from { clip-path: circle(0% at var(--ox) var(--oy)); } to { clip-path: circle(160% at var(--ox) var(--oy)); } }
-.marq { display: flex; width: max-content; animation: marq 60s linear infinite; }
-@keyframes marq { to { transform: translateX(-50%); } }
-.spin { animation: spin 22s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.bar-move { transition: top 700ms cubic-bezier(.7,0,.2,1); }
+.star-pulse { animation: starPulse 4.8s ease-in-out infinite; }
+@keyframes starPulse { 0%, 100% { opacity: 0.78; transform: scale(1); } 50% { opacity: 1; transform: scale(1.16); } }
+.bar-move { transition: top 600ms cubic-bezier(.7,0,.2,1); }
 .flip { transition: transform 600ms cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
 .face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.tile { transition: transform 220ms ease, background-color 200ms, color 200ms; }
-.tile:hover { transform: translateY(-3px); }
-.tile.c0:hover { background: var(--color-u-tint); color: var(--color-u-deep); }
-.tile.c1:hover { background: var(--color-m-tint); color: var(--color-m-deep); }
-.tile.c2:hover { background: var(--color-p-tint); color: var(--color-p-deep); }
-.rng { -webkit-appearance: none; appearance: none; width: 100%; height: 56px; background: transparent; margin: 0; }
-.rng::-webkit-slider-runnable-track { height: 2px; background: currentColor; }
-.rng::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: currentColor; margin-top: -17px; }
-.rng::-moz-range-track { height: 2px; background: currentColor; }
-.rng::-moz-range-thumb { width: 36px; height: 36px; border-radius: 50%; background: currentColor; border: 0; }
-@supports (animation-timeline: view()) {
-  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
-  @keyframes reveal { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
-}
+.tile { transition: transform 200ms var(--ease-press), background-color 200ms, color 200ms, border-color 200ms; }
+.tile:hover { transform: translateY(-2px); border-color: rgb(255 255 255 / 0.65); background: rgb(255 255 255 / 0.1); }
+.rng { -webkit-appearance: none; appearance: none; width: 100%; height: 48px; background: transparent; margin: 0; }
+.rng::-webkit-slider-runnable-track { height: 1px; background: currentColor; }
+.rng::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: currentColor; margin-top: -9.5px; }
+.rng::-moz-range-track { height: 1px; background: currentColor; }
+.rng::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: currentColor; border: 0; }
+
 @media (prefers-reduced-motion: reduce) {
-  .ending, .wipe, .reveal { animation: none !important; }
-  .marq, .spin { animation: none; }
-  .bar-move, .flip { transition: none; }
+  .ending, .wipe, .star-pulse, .hero-enter-line, .hero-enter-fade { animation: none !important; }
+  .bar-move, .flip, .hero-sky, .hero-plate { transition: none !important; }
+}
+
+/* ── Glass surfaces ──────────────────────────────────────────────────────
+   `paper` (#033D66) is the card surface across every inner page, so frosting it
+   here turns all of them to glass in one place: the Ravi Varma scene reads through
+   the panels while the blur keeps `ink` text crisp on top. Unlayered on purpose —
+   it has to win over Tailwind's utility layer. Never in high contrast, where paper
+   is opaque white and black text depends on it. */
+/* NB: a raw `backdrop-filter` declaration is stripped by the Lightning CSS pass —
+   compose Tailwind's own backdrop utilities, which survive it. */
+html:not([data-contrast='more']) .bg-paper {
+  background-color: rgb(3 61 102 / 0.58);
+  @apply backdrop-blur-md backdrop-saturate-150;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-contrast='more']) .bg-paper {
+    background-color: #033D66;
+    @apply backdrop-blur-none;
+  }
 }
 
 /* ── Display preferences (Aa menu) ───────────────────────────────────── */
 html[data-size='l'] body { zoom: 1.15; }
 html[data-size='xl'] body { zoom: 1.3; }
 html[data-contrast='more'] {
-  --color-ink: #000; --color-stone: #fff; --color-paper: #fff; --color-chalk: #fff; --color-charcoal: #000;
-  --color-u-deep: #1C2A5E; --color-m-deep: #702C10; --color-p-deep: #2F4108;
-  --color-u-tint: #DCDCEC; --color-m-tint: #F2DCCD; --color-p-tint: #DCE4C6;
-  --color-border: rgb(0 0 0 / .55);
+  --color-lapis: #fff; --color-lapis-deep: #fff;
+  --color-ink: #000; --color-ink-soft: #000;
+  --color-stone: #fff; --color-paper: #fff; --color-chalk: #fff; --color-charcoal: #000;
+  --color-background: #fff; --color-foreground: #000;
+  --color-card: #fff; --color-card-foreground: #000;
+  --color-popover: #fff; --color-popover-foreground: #000;
+  --color-primary: #000; --color-primary-foreground: #fff;
+  --color-secondary: #eee; --color-secondary-foreground: #000;
+  --color-muted: #eee; --color-muted-foreground: #000;
+  --color-sindoor: #8B1C08;
+  --color-u-deep: #002F5C; --color-m-deep: #8B1C08; --color-p-deep: #253606;
+  --color-u-tint: #E0E8F2; --color-m-tint: #F5DDD6; --color-p-tint: #E0E6D0;
+  --color-border: rgb(0 0 0 / .6);
 }
 html[data-contrast='more'] [class*='opacity-'] { opacity: 1 !important; }
-html[data-contrast='more'] * { border-color: rgb(0 0 0 / .55); }
-html[data-contrast='more'] :focus-visible { outline-width: 3px; }
+html[data-contrast='more'] * { border-color: rgb(0 0 0 / .6); }
+html[data-contrast='more'] :focus-visible { outline-width: 3px; outline-color: #000; }
 html[data-motion='less'] *, html[data-motion='less'] *::before, html[data-motion='less'] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-footer .text-m-deep { color: #E09A78; }
+footer .text-m-deep { color: #F08563; }

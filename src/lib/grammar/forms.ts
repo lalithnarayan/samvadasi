@@ -21,11 +21,21 @@ function overridesFor(d: DhatuLite, scope: 'tinanta' | 'participle', lak?: Lakar
   return (d.overrides || []).filter((o) => o.scope === scope && (scope === 'participle' || (o.lakara === lak && (o.pada || pada) === pada && o.index === idx)))
 }
 
+/**
+ * लोट् he/you singular: Vidyut lists the तातङ् form (खादतात्) first, but that one is only for blessing
+ * (तुह्योस्तातङाशिष्यन्यतरस्याम् 7.1.35). A request is खादतु / खाद, so those lead and तातङ् stays as an "also".
+ */
+function requestFirst(variants: string[], lak: LakaraId, idx: number): string[] {
+  if (lak !== 'lot' || (idx !== 0 && idx !== 3) || variants.length < 2) return variants
+  const blessing = (f: string) => f.endsWith('तात्')
+  return [...variants.filter((f) => !blessing(f)), ...variants.filter(blessing)]
+}
+
 export function tinCell(d: DhatuLite, lak: LakaraId, idx: number, pada: PadaId = padaOf(d)): Cell | null {
   const table = d.forms?.[lak]?.[pada]
   if (!table) return null
-  const variants = table[idx] || []
-  const stem = stemOf(table.map((v) => v[0] || ''))
+  const variants = requestFirst(table[idx] || [], lak, idx)
+  const stem = stemOf(table.map((v, i) => requestFirst(v, lak, i)[0] || ''))
   let form = variants[0] || ''
   const also = variants.slice(1).map((f) => ({ form: f, label: 'also' }))
   let note: string | undefined
